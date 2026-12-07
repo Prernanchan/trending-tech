@@ -1,0 +1,39 @@
+---
+import { CATEGORY_LABEL, type Article } from '../lib/data';
+
+interface Props {
+  article: Article;
+}
+
+const { article } = Astro.props;
+const date = new Date(article.published_at);
+const absolute = date.toLocaleString('en-US', {
+  month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
+}) + ' UTC';
+const viaAggregator = article.source === 'Hacker News';
+---
+
+<article class={`card cat-${article.category}`}>
+  <div class="card-meta">
+    <span class={`pill pill-${article.category}`}>{CATEGORY_LABEL[article.category]}</span>
+    <span class="source">
+      {viaAggregator ? <>{article.domain} <span class="muted">via HN</span></> : article.source}
+    </span>
+    <time datetime={article.published_at} data-relative title={absolute}>{absolute}</time>
+  </div>
+
+  <h2 class="card-title">
+    <a href={article.url} target="_blank" rel="noopener noreferrer">{article.title}</a>
+  </h2>
+
+  {article.snippet && <p class="card-snippet">{article.snippet}</p>}
+
+  <div class="card-foot">
+    <ul class="keywords" aria-label="Matched topics">
+      {article.keywords.slice(0, 4).map((k) => <li>{k}</li>)}
+    </ul>
+    <a class="read-more" href={article.url} target="_blank" rel="noopener noreferrer">
+      Read original <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</article>

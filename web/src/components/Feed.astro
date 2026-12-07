@@ -1,0 +1,37 @@
+---
+import ArticleCard from './ArticleCard.astro';
+import type { Article } from '../lib/data';
+
+interface Props {
+  heading: string;
+  intro: string;
+  articles: Article[];
+  sourceCount: number;
+  generatedAt: string | null;
+}
+
+const { heading, intro, articles, sourceCount, generatedAt } = Astro.props;
+---
+
+<section class="hero">
+  <h1>{heading}</h1>
+  <p class="lead">{intro}</p>
+  <dl class="stats">
+    <div><dt>Stories</dt><dd>{articles.length}</dd></div>
+    <div><dt>Sources</dt><dd>{sourceCount}</dd></div>
+    <div>
+      <dt>Updated</dt>
+      <dd>{generatedAt ? <time datetime={generatedAt} data-relative>{generatedAt.slice(0, 10)}</time> : '—'}</dd>
+    </div>
+  </dl>
+</section>
+
+{articles.length === 0 ? (
+  <p class="empty">
+    No stories yet. Run <code>python -m app.run collect</code> and <code>export</code> in the pipeline folder.
+  </p>
+) : (
+  <div class="grid">
+    {articles.map((article) => <ArticleCard article={article} />)}
+  </div>
+)}

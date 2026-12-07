@@ -1,0 +1,71 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Trending Technology',
+  description = 'The latest AI and semiconductor news from trusted sources, in one place.',
+} = Astro.props;
+const pageTitle = title === 'Trending Technology' ? title : `${title} · Trending Technology`;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const nav = [
+  { href: '/', label: 'All' },
+  { href: '/ai', label: 'AI' },
+  { href: '/semiconductors', label: 'Semiconductors' },
+  { href: '/about', label: 'About' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a href="/" class="brand">
+          <span class="brand-mark" aria-hidden="true">◆</span>
+          Trending<span class="brand-accent">Tech</span>
+        </a>
+        <nav aria-label="Main">
+          {nav.map((item) => (
+            <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>{item.label}</a>
+          ))}
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        Headlines and excerpts belong to their publishers. Every story links to the original article.
+      </div>
+    </footer>
+
+    <script>
+      // Turn build-time timestamps into "3h ago" in the reader's browser.
+      const fmt = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+      const units: [Intl.RelativeTimeFormatUnit, number][] = [
+        ['day', 86400], ['hour', 3600], ['minute', 60],
+      ];
+      for (const el of document.querySelectorAll<HTMLTimeElement>('time[data-relative]')) {
+        const secs = (new Date(el.dateTime).getTime() - Date.now()) / 1000;
+        const [unit, size] = units.find(([, s]) => Math.abs(secs) >= s) ?? ['minute', 60];
+        el.textContent = fmt.format(Math.round(secs / size), unit);
+      }
+    </script>
+  </body>
+</html>

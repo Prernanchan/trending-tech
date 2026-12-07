@@ -1,0 +1,17 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Feed from '../components/Feed.astro';
+import { loadData } from '../lib/data';
+
+const data = loadData();
+---
+
+<Layout>
+  <Feed
+    heading="What's new in AI & chips"
+    intro="Fresh stories on artificial intelligence and semiconductors, collected from trusted tech publications every few hours."
+    articles={data.articles}
+    sourceCount={data.sources.length}
+    generatedAt={data.generated_at}
+  />
+</Layout>

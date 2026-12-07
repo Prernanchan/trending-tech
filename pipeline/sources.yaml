@@ -1,0 +1,91 @@
+# News sources. Add, remove or disable sources here; no code changes needed.
+#
+#   type:      rss | hackernews
+#   category:  ai | semiconductor | both   (used when an item has no keyword match)
+#   filter:    true  = keep only items that match an AI/semiconductor keyword
+#              false = the whole feed is on-topic, keep everything
+#   max_items: most recent items to read per run
+
+defaults:
+  max_items: 30
+  filter: true
+  active: true
+
+sources:
+  # ---------- AI ----------
+  - name: TechCrunch AI
+    type: rss
+    url: https://techcrunch.com/category/artificial-intelligence/feed/
+    category: ai
+    filter: false
+
+  - name: The Verge AI
+    type: rss
+    url: https://www.theverge.com/rss/ai-artificial-intelligence/index.xml
+    category: ai
+    filter: false
+
+  - name: VentureBeat AI
+    type: rss
+    url: https://venturebeat.com/category/ai/feed/
+    category: ai
+    filter: false
+    active: false   # returns 429 to automated readers
+
+  - name: MIT Technology Review
+    type: rss
+    url: https://www.technologyreview.com/feed/
+    category: ai
+
+  - name: IEEE Spectrum AI
+    type: rss
+    url: https://spectrum.ieee.org/feeds/topic/artificial-intelligence.rss
+    category: ai
+    filter: false
+
+  - name: arXiv cs.AI
+    type: rss
+    url: https://rss.arxiv.org/rss/cs.AI
+    category: ai
+    filter: false
+    max_items: 10   # hundreds of papers a day; keep only a few
+
+  # ---------- Semiconductors ----------
+  - name: IEEE Spectrum Semiconductors
+    type: rss
+    url: https://spectrum.ieee.org/feeds/topic/semiconductors.rss
+    category: semiconductor
+    filter: false
+
+  - name: Tom's Hardware
+    type: rss
+    url: https://www.tomshardware.com/feeds/all
+    category: semiconductor
+
+  - name: EE Times
+    type: rss
+    url: https://www.eetimes.com/feed/
+    category: semiconductor
+
+  - name: SemiEngineering
+    type: rss
+    url: https://semiengineering.com/feed/
+    category: semiconductor
+    filter: false
+
+  # ---------- Both ----------
+  - name: Hacker News
+    type: hackernews
+    url: https://hn.algolia.com/api/v1/search_by_date
+    category: both
+    queries: [AI, LLM, OpenAI, semiconductor, chip, Nvidia, TSMC]
+    min_points: 50
+    max_items: 20
+
+  # Google News links are redirect URLs that are hard to dedupe and extract.
+  # Disabled for now; revisit in Phase 3.
+  - name: Google News Semiconductors
+    type: rss
+    url: https://news.google.com/rss/search?q=semiconductor+OR+TSMC+OR+chipmaker&hl=en-US&gl=US&ceid=US:en
+    category: semiconductor
+    active: false

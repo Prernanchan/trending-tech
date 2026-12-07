@@ -1,0 +1,18 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Feed from '../components/Feed.astro';
+import { byCategory, loadData } from '../lib/data';
+
+const data = loadData();
+const articles = byCategory(data.articles, 'semiconductor');
+---
+
+<Layout title="Semiconductors" description="The latest semiconductor and chip industry news.">
+  <Feed
+    heading="Semiconductors"
+    intro="Chips, fabs, GPUs, memory and the global race to make them smaller and faster."
+    articles={articles}
+    sourceCount={new Set(articles.map((a) => a.source)).size}
+    generatedAt={data.generated_at}
+  />
+</Layout>
