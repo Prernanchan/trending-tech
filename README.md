@@ -29,11 +29,14 @@ Every **3 hours**, Trending Tech reads **29 sources** on **artificial intelligen
 
 | | |
 |---|---|
+| ⭐ **Top 10 per section** | Every article gets an importance score from how many outlets cover the story, Hugging Face upvotes and Hacker News points, source weight and freshness. Each section opens with its Top 10, and the home page shows today's top 5 |
 | 🎛️ **Topic filters** | Every section can be filtered to **AI** or **Chips** |
+| 📒 **Notepad reader** | Links on the left; the selected article opens on the right as a handwritten notepad page, ready for AI summaries |
+| ✍️ **Author's note** | The welcome page opens with a personal note (edit `web/src/lib/author.ts`) |
 | 🎯 **Topic filter** | 80+ AI and chip keywords drop off-topic stories and label each one *AI*, *Semiconductors* or *AI × Chips* |
 | 🔁 **No duplicates** | URLs are normalized (tracking parameters removed), so a story shared by two sources appears once |
 | 🤝 **Polite crawling** | Conditional requests (ETag / Last-Modified): feeds that haven't changed aren't downloaded again |
-| ⚡ **Static & fast** | Plain HTML on a global CDN, with automatic light and dark modes |
+| ⚡ **Static & fast** | Plain HTML on a global CDN, in a light design with soft gradients |
 | 💸 **$0 to run** | GitHub Actions and Cloudflare Pages free tiers. No server running all the time |
 
 **Coming next:** 🤖 AI-written summaries (Gemini) · 🔥 "Trending now" story clusters · 🔎 search

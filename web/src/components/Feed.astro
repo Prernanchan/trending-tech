@@ -1,6 +1,9 @@
 ---
-import ArticleCard from './ArticleCard.astro';
-import { sourceCount, type Article, type SectionInfo } from '../lib/data';
+// A section page: list of links on the left, a notepad with the selected
+// article's notes on the right.
+import LinkItem from './LinkItem.astro';
+import NotePage from './NotePage.astro';
+import { sourceCount, splitTop, type Article, type SectionInfo } from '../lib/data';
 
 interface Props {
   section: SectionInfo;
@@ -16,20 +19,20 @@ const filters = [
   { id: 'ai', label: 'AI', n: count('ai') },
   { id: 'semiconductor', label: 'Chips', n: count('semiconductor') },
 ];
+const { top, rest } = splitTop(articles);
+// The notepad opens on the #1 pick.
+const ordered = [...top, ...rest];
+const firstId = ordered[0]?.id;
 ---
 
-<section class={`hero hero-${section.id}`}>
+<section class={`hero hero-compact hero-${section.id}`}>
   <p class="eyebrow"><span aria-hidden="true">{section.icon}</span> {section.tagline}</p>
   <h1>{section.title}</h1>
   <p class="lead">{section.description}</p>
-  <dl class="stats">
-    <div><dt>Items</dt><dd>{articles.length}</dd></div>
-    <div><dt>Sources</dt><dd>{sourceCount(articles)}</dd></div>
-    <div>
-      <dt>Updated</dt>
-      <dd>{generatedAt ? <time datetime={generatedAt} data-relative>{generatedAt.slice(0, 10)}</time> : '—'}</dd>
-    </div>
-  </dl>
+  <p class="hero-meta">
+    {articles.length} items · {sourceCount(articles)} sources
+    {generatedAt && <> · updated <time datetime={generatedAt} data-relative>{generatedAt.slice(0, 10)}</time></>}
+  </p>
 </section>
 
 {articles.length === 0 ? (
@@ -37,34 +40,116 @@ const filters = [
     Nothing here yet. Run <code>python -m app.run collect</code> and <code>export</code> in the pipeline folder.
   </p>
 ) : (
-  <>
-    <div class="filters" role="group" aria-label="Filter by topic">
-      {filters.map((f, i) => (
-        <button type="button" data-filter={f.id} aria-pressed={i === 0 ? 'true' : 'false'}>
-          {f.label} <span class="count">{f.n}</span>
-        </button>
-      ))}
+  <div class="reader" data-reader>
+    <aside class="reader-list" aria-label={`${section.title} articles`}>
+      <div class="filters" role="group" aria-label="Filter by topic">
+        {filters.map((f, i) => (
+          <button type="button" data-filter={f.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {f.label} <span class="count">{f.n}</span>
+          </button>
+        ))}
+      </div>
+      <div class="links-scroll">
+        {top.length > 0 && (
+          <>
+            <p class="list-label">⭐ Top {top.length} right now <span>ranked by coverage, popularity &amp; freshness</span></p>
+            <ol class="links links-top">
+              {top.map((a) => <LinkItem article={a} selected={a.id === firstId} />)}
+            </ol>
+          </>
+        )}
+        {rest.length > 0 && (
+          <>
+            <button type="button" class="more-toggle" aria-expanded="false" data-more-toggle>
+              <span data-more-label>Show {rest.length} more · newest first</span>
+            </button>
+            <ol class="links links-more" hidden data-more>
+              {rest.map((a) => <LinkItem article={a} selected={a.id === firstId} />)}
+            </ol>
+          </>
+        )}
+      </div>
+    </aside>
+
+    <div class="reader-note">
+      <div class="notepad" aria-live="polite">
+        {ordered.map((a) => <NotePage article={a} hidden={a.id !== firstId} />)}
+      </div>
     </div>
-    <div class="grid" data-feed>
-      {articles.map((article) => <ArticleCard article={article} />)}
-    </div>
-  </>
+  </div>
 )}
 
 <script>
-  // Topic filter: show cards whose category matches; "both" matches AI and Chips.
-  for (const group of document.querySelectorAll<HTMLElement>('.filters')) {
-    const feed = group.nextElementSibling as HTMLElement | null;
-    const buttons = group.querySelectorAll<HTMLButtonElement>('button[data-filter]');
-    for (const btn of buttons) {
+  for (const reader of document.querySelectorAll<HTMLElement>('[data-reader]')) {
+    const links = [...reader.querySelectorAll<HTMLButtonElement>('button.link')];
+    const pad = reader.querySelector<HTMLElement>('.notepad')!;
+    const notes = new Map(
+      [...reader.querySelectorAll<HTMLElement>('[data-note]')].map((n) => [n.dataset.note!, n]),
+    );
+    const more = reader.querySelector<HTMLElement>('[data-more]');
+    const moreToggle = reader.querySelector<HTMLButtonElement>('[data-more-toggle]');
+    const moreLabel = reader.querySelector<HTMLElement>('[data-more-label]');
+    const moreText = moreLabel?.textContent ?? '';
+    const visibleLinks = () => links.filter((l) => !l.closest('[hidden]'));
+
+    function setMore(open: boolean) {
+      if (!more || !moreToggle || !moreLabel) return;
+      more.hidden = !open;
+      moreToggle.setAttribute('aria-expanded', String(open));
+      moreLabel.textContent = open ? 'Show fewer' : moreText;
+    }
+    moreToggle?.addEventListener('click', () => setMore(more!.hidden));
+
+    function select(id: string, opts: { scroll?: boolean; focus?: boolean } = {}) {
+      const note = notes.get(id);
+      if (!note) return;
+      notes.forEach((n) => (n.hidden = n !== note));
+      links.forEach((l) => l.toggleAttribute('aria-current', l.dataset.id === id));
+      pad.scrollTop = 0;
+      history.replaceState(null, '', `#a-${id}`);
+      const link = links.find((l) => l.dataset.id === id);
+      if (link && more?.contains(link) && more.hidden) setMore(true);
+      if (opts.focus) link?.focus();
+      link?.scrollIntoView({ block: 'nearest' });
+      // On narrow screens the notepad is below the list: bring it into view.
+      if (opts.scroll && window.matchMedia('(max-width: 900px)').matches) {
+        pad.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    links.forEach((link) => link.addEventListener('click', () => select(link.dataset.id!, { scroll: true })));
+
+    // Arrow keys move through the list like a mail inbox.
+    reader.querySelector('.links-scroll')!.addEventListener('keydown', (e) => {
+      const ev = e as KeyboardEvent;
+      if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+      ev.preventDefault();
+      const visible = visibleLinks();
+      const i = visible.indexOf(document.activeElement as HTMLButtonElement);
+      const next = visible[Math.min(Math.max(i + (ev.key === 'ArrowDown' ? 1 : -1), 0), visible.length - 1)];
+      if (next) select(next.dataset.id!, { focus: true });
+    });
+
+    // Topic filter: "both" matches AI and Chips.
+    const buttons = reader.querySelectorAll<HTMLButtonElement>('button[data-filter]');
+    buttons.forEach((btn) =>
       btn.addEventListener('click', () => {
         const f = btn.dataset.filter!;
         buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-        feed?.querySelectorAll<HTMLElement>('.card').forEach((card) => {
-          const c = card.dataset.category;
-          card.hidden = !(f === 'all' || c === f || c === 'both');
+        links.forEach((l) => {
+          const c = l.closest('li')!.dataset.category;
+          l.closest('li')!.hidden = !(f === 'all' || c === f || c === 'both');
         });
-      });
-    }
+        const current = links.find((l) => l.hasAttribute('aria-current'));
+        if (!current || current.closest('li')!.hidden) {
+          const first = visibleLinks()[0];
+          if (first) select(first.dataset.id!);
+        }
+      }),
+    );
+
+    // Open the article named in the URL (#a-123), if any.
+    const fromHash = location.hash.match(/^#a-(\d+)$/)?.[1];
+    if (fromHash && notes.has(fromHash)) select(fromHash);
   }
 </script>

@@ -1,0 +1,84 @@
+---
+// One "notepad page" for an article, shown on the right side of a section page.
+// When the LLM summarizer exists (Phase 3), `article.summary` fills the notes;
+// until then the source's own excerpt is shown.
+import { CATEGORY_LABEL, isPaper, type Article } from '../lib/data';
+
+interface Props {
+  article: Article;
+  hidden?: boolean;
+}
+
+const { article, hidden = false } = Astro.props;
+const date = new Date(article.published_at).toLocaleDateString('en-US', {
+  weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+});
+const paper = isPaper(article);
+const via = article.source === 'Hacker News' ? `${article.domain}, via Hacker News` : article.source;
+const s = article.summary;
+const popLabel = article.source === 'Hugging Face Papers' ? 'upvotes on Hugging Face' : 'points on Hacker News';
+---
+
+<article class="note-page" id={`note-${article.id}`} data-note={article.id} hidden={hidden}>
+  <header class="np-head">
+    <span class="np-date">{date}</span>
+    <span class={`np-tag np-tag-${article.category}`}>{CATEGORY_LABEL[article.category]}{paper && ' · paper'}</span>
+  </header>
+
+  <h2 class="np-title">{article.title}</h2>
+  <p class="np-source">from {via}{article.author && <> · {article.author}</>}</p>
+
+  {(article.top_rank || article.coverage > 1 || article.popularity) && (
+    <p class="np-why-here">
+      {article.top_rank && <span>⭐ top pick #{article.top_rank}</span>}
+      {article.coverage > 1 && <span>🔥 covered by {article.coverage} sources</span>}
+      {article.popularity && <span>▲ {article.popularity} {popLabel}</span>}
+    </p>
+  )}
+
+  {s ? (
+    <>
+      <h3 class="np-h">Summary</h3>
+      <p>{s.text}</p>
+
+      {s.key_points.length > 0 && (
+        <>
+          <h3 class="np-h">Key points</h3>
+          <ul class="np-list">{s.key_points.map((k) => <li>{k}</li>)}</ul>
+        </>
+      )}
+
+      {s.why_it_matters && (
+        <>
+          <h3 class="np-h">Why it matters</h3>
+          <p><mark>{s.why_it_matters}</mark></p>
+        </>
+      )}
+    </>
+  ) : (
+    <>
+      <h3 class="np-h">What the source says</h3>
+      <p>{article.snippet || 'No excerpt in the feed for this one. Open the article to read it.'}</p>
+      <p class="np-pending">✎ My own summary, key points and “why it matters” are coming soon…</p>
+    </>
+  )}
+
+  {article.also_covered_by.length > 0 && (
+    <>
+      <h3 class="np-h">Also covered by</h3>
+      <p class="np-also">
+        {article.also_covered_by.map((o) => (
+          <a href={o.url} target="_blank" rel="noopener noreferrer">{o.source}</a>
+        ))}
+      </p>
+    </>
+  )}
+
+  {article.keywords.length > 0 && (
+    <p class="np-doodles">{article.keywords.slice(0, 5).map((k) => <span>#{k.replace(/\s+/g, '')}</span>)}</p>
+  )}
+
+  <a class="np-link" href={article.url} target="_blank" rel="noopener noreferrer">
+    {paper ? 'Read the paper' : 'Read the full article'} <span aria-hidden="true">→</span>
+  </a>
+</article>

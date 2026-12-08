@@ -37,6 +37,7 @@ def parse_entry(entry: dict) -> RawArticle | None:
         author=author,
         published_at=_parse_time(entry.get("publishedAt") or paper.get("publishedAt")),
         snippet=clean_text(paper.get("ai_summary") or paper.get("summary") or entry.get("summary")),
+        popularity=paper.get("upvotes"),
     )
 
 

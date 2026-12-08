@@ -39,6 +39,7 @@ def load_sources(path: Path) -> list[Source]:
                 queries=tuple(entry.get("queries", ())),
                 min_points=int(entry.get("min_points", 0)),
                 max_age_days=entry.get("max_age_days"),
+                weight=float(entry.get("weight", 1.0)),
             )
         )
     names = [s.name for s in sources]
@@ -53,14 +54,15 @@ def sync_sources(conn: sqlite3.Connection, sources: list[Source]) -> dict[str, i
     for s in sources:
         conn.execute(
             """
-            INSERT INTO sources (name, url, type, category, section, active)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO sources (name, url, type, category, section, weight, active)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(name) DO UPDATE SET
                 url = excluded.url, type = excluded.type,
                 category = excluded.category, section = excluded.section,
+                weight = excluded.weight,
                 active = excluded.active
             """,
-            (s.name, s.url, s.type, s.category, s.section, int(s.active)),
+            (s.name, s.url, s.type, s.category, s.section, s.weight, int(s.active)),
         )
     conn.commit()
     return {row["name"]: row["id"] for row in conn.execute("SELECT id, name FROM sources")}

@@ -1,0 +1,35 @@
+---
+// One row in a section's link list. Clicking it shows the article in the notepad.
+import { CATEGORY_LABEL, type Article } from '../lib/data';
+
+interface Props {
+  article: Article;
+  selected?: boolean;
+}
+
+const { article: a, selected = false } = Astro.props;
+const shortDate = new Date(a.published_at).toLocaleDateString('en-US', {
+  month: 'short', day: 'numeric', timeZone: 'UTC',
+});
+const popLabel = a.source === 'Hugging Face Papers' ? 'upvotes' : 'points';
+---
+
+<li data-category={a.category}>
+  <button type="button" class="link" data-id={a.id} aria-current={selected ? 'true' : undefined}>
+    {a.top_rank && <span class="rank" aria-label={`Top pick number ${a.top_rank}`}>{a.top_rank}</span>}
+    <span class="link-body">
+      <span class="link-meta">
+        <span class={`dot dot-${a.category}`} title={CATEGORY_LABEL[a.category]}></span>
+        <span class="link-source">{a.source === 'Hacker News' ? a.domain : a.source}</span>
+        <time datetime={a.published_at} data-relative>{shortDate}</time>
+      </span>
+      <span class="link-title">{a.title}</span>
+      {(a.coverage > 1 || a.popularity) && (
+        <span class="badges">
+          {a.coverage > 1 && <span class="badge badge-hot">🔥 {a.coverage} sources</span>}
+          {a.popularity && <span class="badge" title={popLabel}>▲ {a.popularity}</span>}
+        </span>
+      )}
+    </span>
+  </button>
+</li>

@@ -60,3 +60,9 @@ def test_store_items_dedups_filters_and_drops_old():
 def test_clean_text_removes_wordpress_footer():
     from app.collectors.text import clean_text
     assert clean_text("<p>Big news.</p> The post Big news appeared first on Site.") == "Big news."
+
+
+def test_clean_text_removes_arxiv_prefix():
+    from app.collectors.text import clean_text
+    raw = "arXiv:2612.08011v1 Announce Type: new Abstract: An agent can return a plausible answer."
+    assert clean_text(raw) == "An agent can return a plausible answer."

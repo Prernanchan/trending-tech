@@ -58,8 +58,8 @@ def store_items(
             """
             INSERT OR IGNORE INTO articles
                 (source_id, url, url_hash, title, author, published_at, fetched_at,
-                 snippet, category, matched_keywords, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 snippet, category, matched_keywords, popularity, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 source_id,
@@ -72,11 +72,19 @@ def store_items(
                 item.snippet,
                 category,
                 json.dumps(keywords),
+                item.popularity,
                 status,
             ),
         )
         if cur.rowcount == 0:
             report.duplicates += 1
+            # e.g. a Hacker News post linking to a TechCrunch story we already have:
+            # keep the story, but remember how popular it is.
+            if item.popularity:
+                conn.execute(
+                    "UPDATE articles SET popularity = MAX(COALESCE(popularity, 0), ?) WHERE url_hash = ?",
+                    (item.popularity, url_hash(item.url)),
+                )
         elif status == "new":
             report.added += 1
         else:

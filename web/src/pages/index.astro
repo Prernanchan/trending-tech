@@ -1,50 +1,78 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import ArticleCard from '../components/ArticleCard.astro';
-import { SECTIONS, bySection, loadData, sourceCount } from '../lib/data';
+import { AUTHOR, initials } from '../lib/author';
+import { CATEGORY_LABEL, SECTIONS, bySection, loadData, sectionOf, sourceCount } from '../lib/data';
 
 const data = loadData();
-const PREVIEW = 5;
-const sections = SECTIONS.map((s) => ({ ...s, articles: bySection(data.articles, s.id) }));
+const sources = sourceCount(data.articles);
+const fill = (text: string) =>
+  text.replaceAll('{name}', AUTHOR.name).replaceAll('{sources}', String(sources || 'many'));
+const sections = SECTIONS.map((s) => ({ ...s, count: bySection(data.articles, s.id).length }));
+const byId = new Map(data.articles.map((a) => [a.id, a]));
+const topStories = data.home_top.map((id) => byId.get(id)).filter((a) => a !== undefined);
 ---
 
 <Layout>
-  <section class="hero hero-home">
-    <p class="eyebrow">AI × Semiconductors, updated every 3 hours</p>
-    <h1>Where tech is heading, in one place.</h1>
-    <p class="lead">
-      New research papers, the technology big companies are building, and the news shaping the
-      industry, collected from {sourceCount(data.articles)} trusted sources.
-    </p>
-    <dl class="stats">
-      {sections.map((s) => (
-        <div><dt>{s.short}</dt><dd>{s.articles.length}</dd></div>
-      ))}
-      <div>
-        <dt>Updated</dt>
-        <dd>{data.generated_at ? <time datetime={data.generated_at} data-relative>{data.generated_at.slice(0, 10)}</time> : '—'}</dd>
-      </div>
-    </dl>
-  </section>
+  <section class="welcome">
+    <article class="note">
+      <p class="eyebrow">{AUTHOR.greeting}</p>
 
-  <div class="columns">
-    {sections.map((s) => (
-      <section class={`column column-${s.id}`} aria-labelledby={`h-${s.id}`}>
-        <header class="column-head">
-          <span class="column-icon" aria-hidden="true">{s.icon}</span>
-          <div>
-            <h2 id={`h-${s.id}`}><a href={s.href}>{s.title}</a></h2>
-            <p>{s.tagline}</p>
-          </div>
-        </header>
-        <div class="column-list">
-          {s.articles.slice(0, PREVIEW).map((a) => <ArticleCard article={a} compact />)}
-          {s.articles.length === 0 && <p class="empty">Nothing yet.</p>}
+      <div class="note-body">
+        {AUTHOR.paragraphs.map((p, i) => <p class:list={{ 'note-lead': i === 0 }}>{fill(p)}</p>)}
+      </div>
+
+      <footer class="note-sign">
+        {AUTHOR.photo
+          ? <img class="avatar" src={AUTHOR.photo} alt={AUTHOR.name} width="56" height="56" />
+          : <span class="avatar" aria-hidden="true">{initials(AUTHOR.name)}</span>}
+        <div>
+          <span class="signoff">{AUTHOR.signoff}</span>
+          <strong class="author-name">{AUTHOR.name}</strong>
+          <span class="author-role">{AUTHOR.role}</span>
         </div>
-        <a class="column-more" href={s.href}>
-          See all {s.articles.length} in {s.title} <span aria-hidden="true">→</span>
+      </footer>
+    </article>
+
+    <h2 class="enter-heading">Where would you like to start?</h2>
+    <nav class="doors" aria-label="Sections">
+      {sections.map((s) => (
+        <a class={`door door-${s.id}`} href={s.href}>
+          <span class="door-icon" aria-hidden="true">{s.icon}</span>
+          <span class="door-title">{s.title}</span>
+          <span class="door-tagline">{s.tagline}</span>
+          <span class="door-count">{s.count} new items <span aria-hidden="true">→</span></span>
         </a>
+      ))}
+    </nav>
+    {topStories.length > 0 && (
+      <section class="today" aria-labelledby="today-h">
+        <h2 id="today-h" class="enter-heading">Short on time? Today’s top {topStories.length}</h2>
+        <ol class="today-list">
+          {topStories.map((a, i) => {
+            const sec = sectionOf(a.section);
+            return (
+              <li>
+                <a href={`${sec.href}#a-${a.id}`} class={`today-item today-${a.section}`}>
+                  <span class="today-rank">{i + 1}</span>
+                  <span class="today-body">
+                    <span class="today-meta">
+                      {sec.icon} {sec.title} · {a.source === 'Hacker News' ? a.domain : a.source} · {CATEGORY_LABEL[a.category]}
+                      {a.coverage > 1 && <> · 🔥 {a.coverage} sources</>}
+                    </span>
+                    <span class="today-title">{a.title}</span>
+                  </span>
+                  <span class="today-arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
       </section>
-    ))}
-  </div>
+    )}
+
+    <p class="updated muted">
+      {data.generated_at && <>Updated <time datetime={data.generated_at} data-relative>{data.generated_at.slice(0, 10)}</time> · </>}
+      Refreshed every 3 hours
+    </p>
+  </section>
 </Layout>

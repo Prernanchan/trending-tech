@@ -43,4 +43,5 @@ def parse_hit(hit: dict) -> RawArticle | None:
         author=hit.get("author"),
         published_at=datetime.fromtimestamp(created, tz=timezone.utc) if created else None,
         snippet=clean_text(hit.get("story_text")),
+        popularity=hit.get("points"),
     )

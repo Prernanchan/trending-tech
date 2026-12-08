@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS sources (
     type            TEXT NOT NULL,
     category        TEXT NOT NULL,
     section         TEXT NOT NULL DEFAULT 'news',
+    weight          REAL NOT NULL DEFAULT 1.0,
     active          INTEGER NOT NULL DEFAULT 1,
     etag            TEXT,
     last_modified   TEXT,
@@ -31,6 +32,7 @@ CREATE TABLE IF NOT EXISTS articles (
     snippet          TEXT,
     category         TEXT,
     matched_keywords TEXT,
+    popularity       INTEGER,
     -- new | summarized | failed | skipped (off-topic)
     status           TEXT NOT NULL DEFAULT 'new'
 );
@@ -53,6 +55,8 @@ CREATE TABLE IF NOT EXISTS fetch_log (
 # Columns added after the first release: (table, column, definition).
 MIGRATIONS = [
     ("sources", "section", "TEXT NOT NULL DEFAULT 'news'"),
+    ("sources", "weight", "REAL NOT NULL DEFAULT 1.0"),
+    ("articles", "popularity", "INTEGER"),
 ]
 
 

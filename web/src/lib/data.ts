@@ -4,6 +4,13 @@ import path from 'node:path';
 export type Category = 'ai' | 'semiconductor' | 'both';
 export type Section = 'research' | 'industry' | 'news';
 
+/** Filled in by the LLM summarizer (Phase 3); null until then. */
+export interface Summary {
+  text: string;
+  key_points: string[];
+  why_it_matters: string;
+}
+
 export interface Article {
   id: number;
   title: string;
@@ -16,10 +23,22 @@ export interface Article {
   snippet: string;
   category: Category;
   keywords: string[];
+  /** Importance score from the pipeline (higher = more important). */
+  score: number;
+  /** 1–10 if this is one of the section's top picks, else null. */
+  top_rank: number | null;
+  /** Number of different sources that ran this story. */
+  coverage: number;
+  /** Hugging Face upvotes or Hacker News points. */
+  popularity: number | null;
+  also_covered_by: { source: string; url: string }[];
+  summary: Summary | null;
 }
 
 export interface SiteData {
   generated_at: string | null;
+  /** Ids of the top stories across all sections, best first. */
+  home_top: number[];
   sources: string[];
   articles: Article[];
 }
@@ -79,11 +98,35 @@ const DATA_FILE = path.join(process.cwd(), 'src', 'data', 'articles.json');
 /** Data is written by the Python pipeline (`python -m app.run export`). */
 export function loadData(): SiteData {
   if (!fs.existsSync(DATA_FILE)) {
-    return { generated_at: null, sources: [], articles: [] };
+    return { generated_at: null, home_top: [], sources: [], articles: [] };
   }
   const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8')) as SiteData;
-  data.articles = (data.articles ?? []).filter((a) => a.section);
+  data.articles = (data.articles ?? [])
+    .filter((a) => a.section)
+    .map((a) => ({
+      ...a,
+      summary: a.summary ?? null,
+      score: a.score ?? 0,
+      top_rank: a.top_rank ?? null,
+      coverage: a.coverage ?? 1,
+      popularity: a.popularity ?? null,
+      also_covered_by: a.also_covered_by ?? [],
+    }));
+  data.home_top = data.home_top ?? [];
   return data;
+}
+
+/** Split a section into its ranked top picks and everything else (newest first). */
+export function splitTop(articles: Article[]): { top: Article[]; rest: Article[] } {
+  const top = articles.filter((a) => a.top_rank).sort((a, b) => a.top_rank! - b.top_rank!);
+  const rest = articles
+    .filter((a) => !a.top_rank)
+    .sort((a, b) => b.published_at.localeCompare(a.published_at));
+  return { top, rest };
+}
+
+export function sectionOf(id: Section): SectionInfo {
+  return SECTIONS.find((s) => s.id === id)!;
 }
 
 export function bySection(articles: Article[], section: Section): Article[] {
