@@ -31,7 +31,7 @@ Every **3 hours**, Trending Tech reads **29 sources** on **artificial intelligen
 |---|---|
 | ⭐ **Top 10 per section** | Every article gets an importance score from how many outlets cover the story, Hugging Face upvotes and Hacker News points, source weight and freshness. Each section opens with its Top 10, and the home page shows today's top 5 |
 | 🎛️ **Topic filters** | Every section can be filtered to **AI** or **Chips** |
-| 📒 **Notepad reader** | Links on the left; the selected article opens on the right as a handwritten notepad page, ready for AI summaries |
+| 📒 **Notepad reader** | Links on the left; the selected article opens on the right as a handwritten notepad page with AI notes: summary, key points, “why it matters” |
 | ✍️ **Author's note** | The welcome page opens with a personal note (edit `web/src/lib/author.ts`) |
 | 🎯 **Topic filter** | 80+ AI and chip keywords drop off-topic stories and label each one *AI*, *Semiconductors* or *AI × Chips* |
 | 🔁 **No duplicates** | URLs are normalized (tracking parameters removed), so a story shared by two sources appears once |
@@ -39,7 +39,7 @@ Every **3 hours**, Trending Tech reads **29 sources** on **artificial intelligen
 | ⚡ **Static & fast** | Plain HTML on a global CDN, in a light design with soft gradients |
 | 💸 **$0 to run** | GitHub Actions and Cloudflare Pages free tiers. No server running all the time |
 
-**Coming next:** 🤖 AI-written summaries (Gemini) · 🔥 "Trending now" story clusters · 🔎 search
+**Coming next:** 🔥 "Trending now" story clusters · 🔎 search
 
 ---
 
@@ -83,6 +83,7 @@ cd pipeline
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m app.run collect     # fetch feeds into pipeline/data/dev.db
+.venv\Scripts\python -m app.run summarize   # AI notes (put GEMINI_API_KEY in .env)
 .venv\Scripts\python -m app.run export      # write web/src/data/articles.json
 .venv\Scripts\python -m app.run stats       # what's in the database?
 
@@ -141,6 +142,13 @@ The [Update site](.github/workflows/update.yml) workflow runs on every push to `
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare dashboard → *Workers & Pages* → Account ID |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare → *My Profile → API Tokens* → create a token with **Cloudflare Pages: Edit** permission |
 
+For **AI summaries**, add one more secret:
+
+| Secret | Where to get it |
+|---|---|
+| `GEMINI_API_KEY` | Free at [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Each run summarizes up to 20 articles, Top 10s first |
+| `CLOUDFLARE_AI_TOKEN` *(optional backup)* | Cloudflare API token with **Workers AI** permission, used if Gemini fails |
+
 ---
 
 ## 🗺️ Roadmap
@@ -148,7 +156,7 @@ The [Update site](.github/workflows/update.yml) workflow runs on every push to `
 - [x] **Phase 0:** project setup
 - [x] **Phase 1:** news collector with dedup and topic filter
 - [x] **Phase 2:** JSON export and website with Research, Industry Tech and News sections
-- [ ] **Phase 3:** 🤖 AI summaries, key points and "why it matters" (Gemini)
+- [x] **Phase 3:** 🤖 AI summaries, key points and "why it matters" (Gemini)
 - [ ] **Phase 4:** Turso cloud database
 - [ ] **Phase 5:** 🔥 trending-topic clustering
 - [ ] **Phase 6:** 🔎 search, tag pages, RSS output

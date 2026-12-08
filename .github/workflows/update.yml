@@ -49,11 +49,23 @@ jobs:
           key: articles-db-${{ github.run_id }}
           restore-keys: articles-db-
 
-      - name: Collect and export news
+      - name: Collect news
         working-directory: pipeline
-        run: |
-          python -m app.run collect
-          python -m app.run export
+        run: python -m app.run collect
+
+      # AI notes for the top articles. Skips itself if no AI key is set.
+      # Free Gemini allows a few hundred calls a day: 20 per run x 8 runs stays well inside it.
+      - name: Write AI summaries
+        working-directory: pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+        run: python -m app.run summarize --limit 20
+
+      - name: Export for the website
+        working-directory: pipeline
+        run: python -m app.run export
 
       - name: Save article database
         uses: actions/cache/save@v4

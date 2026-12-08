@@ -1,7 +1,7 @@
 ---
 // One "notepad page" for an article, shown on the right side of a section page.
-// When the LLM summarizer exists (Phase 3), `article.summary` fills the notes;
-// until then the source's own excerpt is shown.
+// `article.summary` holds the AI notes from the pipeline; until they are written
+// the source's own excerpt is shown.
 import { CATEGORY_LABEL, isPaper, type Article } from '../lib/data';
 
 interface Props {
@@ -37,29 +37,43 @@ const popLabel = article.source === 'Hugging Face Papers' ? 'upvotes on Hugging 
   )}
 
   {s ? (
-    <>
-      <h3 class="np-h">Summary</h3>
-      <p>{s.text}</p>
+    <section class="np-ai" aria-label="AI summary">
+      <p class="np-ai-label">
+        <span>✨ AI notes</span>
+        {article.importance && (
+          <span class="np-importance" title={`AI importance rating: ${article.importance} of 5`}>
+            {'★'.repeat(article.importance)}<span class="np-importance-off">{'★'.repeat(5 - article.importance)}</span>
+          </span>
+        )}
+      </p>
+
+      <h3 class="np-h" style="--i:0">Summary</h3>
+      <p class="ink" style="--i:1">{s.text}</p>
 
       {s.key_points.length > 0 && (
         <>
-          <h3 class="np-h">Key points</h3>
-          <ul class="np-list">{s.key_points.map((k) => <li>{k}</li>)}</ul>
+          <h3 class="np-h" style="--i:2">Key points</h3>
+          <ul class="np-list">{s.key_points.map((k, i) => <li class="ink" style={`--i:${3 + i}`}>{k}</li>)}</ul>
         </>
       )}
 
       {s.why_it_matters && (
         <>
-          <h3 class="np-h">Why it matters</h3>
-          <p><mark>{s.why_it_matters}</mark></p>
+          <h3 class="np-h" style={`--i:${3 + s.key_points.length}`}>Why it matters</h3>
+          <p class="ink" style={`--i:${4 + s.key_points.length}`}><mark>{s.why_it_matters}</mark></p>
         </>
       )}
-    </>
+
+      <p class="np-ai-foot">
+        Summarized by AI{s.basis === 'excerpt' ? ' from the feed excerpt (the full page was not readable)' : ' from the article'}.
+        It can make mistakes, so check the original.
+      </p>
+    </section>
   ) : (
     <>
       <h3 class="np-h">What the source says</h3>
       <p>{article.snippet || 'No excerpt in the feed for this one. Open the article to read it.'}</p>
-      <p class="np-pending">✎ My own summary, key points and “why it matters” are coming soon…</p>
+      <p class="np-pending">✎ AI notes for this article haven’t been written yet. They’re added every few hours, top stories first.</p>
     </>
   )}
 

@@ -4,11 +4,15 @@ import path from 'node:path';
 export type Category = 'ai' | 'semiconductor' | 'both';
 export type Section = 'research' | 'industry' | 'news';
 
-/** Filled in by the LLM summarizer (Phase 3); null until then. */
+/** AI notes written by the pipeline's summarizer; null until written. */
 export interface Summary {
   text: string;
   key_points: string[];
   why_it_matters: string;
+  /** "article" = the full page was read; "excerpt" = only the feed's excerpt was available. */
+  basis: 'article' | 'excerpt';
+  /** e.g. "gemini/gemini-2.5-flash" */
+  model: string;
 }
 
 export interface Article {
@@ -33,6 +37,8 @@ export interface Article {
   popularity: number | null;
   also_covered_by: { source: string; url: string }[];
   summary: Summary | null;
+  /** AI importance rating 1–5, null until summarized. */
+  importance: number | null;
 }
 
 export interface SiteData {
@@ -106,6 +112,7 @@ export function loadData(): SiteData {
     .map((a) => ({
       ...a,
       summary: a.summary ?? null,
+      importance: a.importance ?? null,
       score: a.score ?? 0,
       top_rank: a.top_rank ?? null,
       coverage: a.coverage ?? 1,

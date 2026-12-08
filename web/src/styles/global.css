@@ -548,6 +548,40 @@ nav { display: flex; gap: 0.25rem; flex-wrap: wrap; }
   box-decoration-break: clone;
 }
 .np-pending { color: #8a8fb0; font-style: italic; }
+
+/* AI notes */
+.np-ai-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1rem;
+  color: #6d5bd0;
+}
+.np-ai-label > span:first-child {
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgb(91 75 255 / 0.12), rgb(236 72 153 / 0.12));
+  line-height: 1.6rem;
+}
+.np-importance { color: #f59e0b; letter-spacing: 0.08em; }
+.np-importance-off { color: #e5dfc6; }
+.np-ai-foot { font-size: 0.95rem; color: #9a9fb8; }
+
+/* "Being written" effect: each line appears left to right, one after another. */
+.note-page.writing .np-ai .np-h,
+.note-page.writing .np-ai .ink {
+  animation: write-in 0.55s cubic-bezier(.3,.7,.4,1) both;
+  animation-delay: calc(var(--i, 0) * 0.18s);
+}
+@keyframes write-in {
+  from { clip-path: inset(0 100% 0 0); opacity: 0.2; }
+  to   { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-page.writing .np-ai .np-h,
+  .note-page.writing .np-ai .ink { animation: none; }
+}
 .np-doodles { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; color: #5b6bbf; }
 .np-link {
   display: inline-block;

@@ -20,6 +20,8 @@ from datetime import datetime
 HALF_LIFE_HOURS = {"news": 30, "industry": 96, "research": 72}
 # Popularity at which the bonus reaches 1.0 (HF upvotes are smaller numbers than HN points).
 POPULARITY_REF = {"hf_papers": 50, "default": 300}
+# How the AI's 1-5 importance rating scales the score (unrated = 1.0).
+IMPORTANCE_FACTOR = {1: 0.5, 2: 0.75, 3: 1.0, 4: 1.25, 5: 1.5}
 TOP_N = 10
 MAX_PER_SOURCE = 2  # keep the top list varied
 
@@ -45,6 +47,8 @@ class Item:
     published_at: datetime
     weight: float = 1.0
     popularity: int | None = None
+    # AI importance rating 1-5 (None until summarized); 3 is neutral
+    importance: int | None = None
     tokens: frozenset[str] = field(default_factory=frozenset)
     cluster: int = -1
     coverage: int = 1
@@ -100,7 +104,8 @@ def score_item(item: Item, now: datetime) -> float:
     coverage_bonus = 1.0 * min(item.coverage - 1, 4)
     ref = POPULARITY_REF.get(item.source_type, POPULARITY_REF["default"])
     pop_bonus = min(math.log1p(item.popularity) / math.log1p(ref), 1.5) if item.popularity else 0.0
-    return item.weight * freshness * (1 + coverage_bonus) * (1 + pop_bonus)
+    importance = IMPORTANCE_FACTOR.get(item.importance, 1.0)
+    return item.weight * freshness * (1 + coverage_bonus) * (1 + pop_bonus) * importance
 
 
 def rank(items: list[Item], now: datetime) -> None:

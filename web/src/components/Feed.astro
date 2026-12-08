@@ -104,6 +104,10 @@ const firstId = ordered[0]?.id;
       const note = notes.get(id);
       if (!note) return;
       notes.forEach((n) => (n.hidden = n !== note));
+      // Replay the "being written" animation on the notes.
+      note.classList.remove('writing');
+      void note.offsetWidth;
+      note.classList.add('writing');
       links.forEach((l) => l.toggleAttribute('aria-current', l.dataset.id === id));
       pad.scrollTop = 0;
       history.replaceState(null, '', `#a-${id}`);

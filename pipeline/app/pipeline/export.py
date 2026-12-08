@@ -22,12 +22,30 @@ def _domain(url: str) -> str:
     return host[4:] if host.startswith("www.") else host
 
 
+def _summary(r: sqlite3.Row) -> dict | None:
+    """The AI notes {text, key_points, why_it_matters, basis, model}, or None if not written yet."""
+    if not r["summary"]:
+        return None
+    try:
+        s = json.loads(r["summary"])
+    except json.JSONDecodeError:
+        return None
+    return {
+        "text": s.get("text", ""),
+        "key_points": s.get("key_points", []),
+        "why_it_matters": s.get("why_it_matters", ""),
+        "basis": s.get("basis", "article"),
+        "model": r["summary_model"] or "",
+    }
+
+
 def _section_rows(conn: sqlite3.Connection, section: str, days: int, limit: int):
     cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
     return conn.execute(
         """
         SELECT a.id, a.title, a.url, a.author, a.published_at, a.fetched_at, a.snippet,
                a.category, a.matched_keywords, a.popularity,
+               a.summary, a.importance, a.summary_model,
                s.name AS source, s.section, s.type AS source_type, s.weight
         FROM articles a JOIN sources s ON s.id = a.source_id
         WHERE a.status != 'skipped'
@@ -55,6 +73,7 @@ def build_export(conn: sqlite3.Connection, limit: int = PER_SECTION_LIMIT, now: 
             published_at=datetime.fromisoformat(r["published_at"] or r["fetched_at"]),
             weight=r["weight"],
             popularity=r["popularity"],
+            importance=r["importance"],
         )
         for r in rows
     ]
@@ -105,8 +124,8 @@ def build_export(conn: sqlite3.Connection, limit: int = PER_SECTION_LIMIT, now: 
                 "coverage": item.coverage,
                 "popularity": r["popularity"],
                 "also_covered_by": also[:6],
-                # {text, key_points, why_it_matters} from the LLM in Phase 3
-                "summary": None,
+                "importance": r["importance"],
+                "summary": _summary(r),
             }
         )
 
@@ -115,7 +134,7 @@ def build_export(conn: sqlite3.Connection, limit: int = PER_SECTION_LIMIT, now: 
         sections[a["section"]] = sections.get(a["section"], 0) + 1
     return {
         "generated_at": now.isoformat(),
-        "counts": {"section": sections},
+        "counts": {"section": sections, "summarized": sum(1 for a in articles if a["summary"])},
         "home_top": home_top,
         "sources": sorted({a["source"] for a in articles}),
         "articles": articles,

@@ -57,6 +57,12 @@ MIGRATIONS = [
     ("sources", "section", "TEXT NOT NULL DEFAULT 'news'"),
     ("sources", "weight", "REAL NOT NULL DEFAULT 1.0"),
     ("articles", "popularity", "INTEGER"),
+    # AI summary (Phase 3): JSON {text, key_points, why_it_matters, basis}
+    ("articles", "summary", "TEXT"),
+    ("articles", "importance", "INTEGER"),
+    ("articles", "summary_model", "TEXT"),
+    ("articles", "summarized_at", "TEXT"),
+    ("articles", "summary_attempts", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 
