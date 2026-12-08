@@ -88,5 +88,8 @@ def test_metrics_count_tokens_and_cost(settings):
     llm.text("answer", "s", "question " * 40)
     s = metrics.summary()
     assert s["llm_calls"] == 1 and s["input_tokens"] > 50 and "fake-strong" in s["by_model"]
-    metrics.add_llm("gemini-2.5-flash", 1_000_000, 0, 1.0)
+    from tracker import metrics as m
+
+    m.PRICES["priced-model"] = (0.30, 2.50)
+    metrics.add_llm("priced-model", 1_000_000, 0, 1.0)
     assert abs(metrics.summary()["cost_usd"] - 0.30) < 1e-6

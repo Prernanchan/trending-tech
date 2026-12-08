@@ -12,6 +12,10 @@ class SummarizerError(Exception):
     """The model call failed or returned something unusable (this article only)."""
 
 
+class ProviderUnavailable(SummarizerError):
+    """The provider is overloaded or down right now (not the article's fault): don't count it as a failed attempt."""
+
+
 class QuotaExceeded(SummarizerError):
     """The free-tier quota is used up; stop for this run and try again next run."""
 

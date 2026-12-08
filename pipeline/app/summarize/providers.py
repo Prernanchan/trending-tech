@@ -12,6 +12,7 @@ import time
 import httpx
 
 from app.summarize.base import (
+    ProviderUnavailable,
     REQUIRED,
     RESPONSE_FIELDS,
     SYSTEM_PROMPT,
@@ -27,7 +28,11 @@ log = logging.getLogger(__name__)
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 # Tried in order; a model that no longer exists (404) falls through to the next one.
-GEMINI_DEFAULT_MODELS = ("gemini-2.5-flash", "gemini-flash-latest")
+# Gemini 2.5 is closed to new users (Dec 2026). Flash-Lite is plenty for summaries and has the most free quota.
+GEMINI_DEFAULT_MODELS = ("gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash")
+# Server-side errors worth retrying (503 = "model is experiencing high demand").
+TRANSIENT = {500, 502, 503, 504}
+RETRY_BACKOFF_S = 5.0
 
 CF_URL = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{model}"
 CF_DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
@@ -67,9 +72,9 @@ class GeminiSummarizer:
                 "responseSchema": _gemini_schema(),
             },
         }
-        while self.models:
-            model = self.models[0]
-            for attempt in range(2):
+        last_error = "no Gemini model available (set GEMINI_MODEL)"
+        for model in list(self.models):
+            for attempt in range(3):
                 r = self.client.post(
                     GEMINI_URL.format(model=model),
                     json=body,
@@ -80,10 +85,20 @@ class GeminiSummarizer:
                     log.info("Gemini rate limit hit; waiting 30s")
                     time.sleep(30)
                     continue
+                if r.status_code in TRANSIENT and attempt < 2:
+                    # Google-side overload ("high demand") or hiccup: back off and retry.
+                    log.info("Gemini %s returned %s; retrying", model, r.status_code)
+                    time.sleep(RETRY_BACKOFF_S * (attempt + 1))
+                    continue
                 break
             if r.status_code == 404:
-                log.warning("Gemini model %s not available; trying the next one", model)
-                self.models.pop(0)
+                log.warning("Gemini model %s not available; dropping it", model)
+                self.models.remove(model)
+                continue
+            if r.status_code in TRANSIENT:
+                # Still overloaded after retries: try the next model for this article.
+                last_error = f"Gemini {model} overloaded (HTTP {r.status_code})"
+                log.warning("%s; trying the next model", last_error)
                 continue
             if r.status_code == 429:
                 raise QuotaExceeded("Gemini free quota used up for now")
@@ -97,7 +112,7 @@ class GeminiSummarizer:
                 reason = (data.get("promptFeedback") or {}).get("blockReason") or "no candidates"
                 raise SummarizerError(f"Gemini returned no text ({reason})") from e
             return parse_response(raw, f"gemini/{model}")
-        raise SummarizerError("no Gemini model available (set GEMINI_MODEL)")
+        raise ProviderUnavailable(last_error)
 
 
 class CloudflareSummarizer:
@@ -159,6 +174,8 @@ class ChainSummarizer:
                 last = e
         if not self.providers:
             raise QuotaExceeded(str(last) if last else "no provider left")
+        if isinstance(last, ProviderUnavailable):
+            raise ProviderUnavailable(str(last))
         raise SummarizerError(str(last) if last else "no provider configured")
 
 

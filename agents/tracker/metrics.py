@@ -15,12 +15,10 @@ from uuid import UUID
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.outputs import LLMResult
 
-# USD per 1M tokens (input, output) at paid-tier list prices, so the free tier's
-# "would have cost" is visible. Update if prices change.
+# USD per 1M tokens (input, output). We run on the free tier, so the real cost is $0; fill in
+# paid list prices here (https://ai.google.dev/pricing) to see what a run *would* cost.
+# Unknown models count as 0.
 PRICES = {
-    "gemini-2.5-flash-lite": (0.10, 0.40),
-    "gemini-2.5-flash": (0.30, 2.50),
-    "gemini-2.5-pro": (1.25, 10.0),
     "fake": (0.0, 0.0),
 }
 

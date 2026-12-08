@@ -148,3 +148,40 @@ def test_chain_falls_back_to_next_provider():
     chain = ChainSummarizer([Broken(), FakeSummarizer()])
     assert chain.summarize("t", "s", "x").model == "fake/1"
     assert [p.name for p in chain.providers] == ["fake"]
+
+
+def test_gemini_retries_overload_then_falls_back_to_next_model(monkeypatch):
+    import app.summarize.providers as prov
+
+    monkeypatch.setattr(prov, "RETRY_BACKOFF_S", 0)
+    seen = []
+    answer = {"summary": "A new chip doubles inference speed for AI models.", "key_points": ["a"],
+              "why_it_matters": "x", "importance": 3}
+
+    def handler(request):
+        seen.append(request.url.path)
+        if "busy-model" in request.url.path:
+            return httpx.Response(503, json={"error": {"message": "high demand"}})
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": json.dumps(answer)}]}}]})
+
+    g = GeminiSummarizer("k", httpx.Client(transport=httpx.MockTransport(handler)), models=("busy-model", "ok-model"))
+    assert g.summarize("t", "s", "x").model == "gemini/ok-model"
+    assert sum("busy-model" in p for p in seen) == 3  # first try + 2 retries
+
+
+def test_all_models_overloaded_stops_run_without_burning_attempts(monkeypatch):
+    import app.summarize.providers as prov
+    from app.summarize.base import ProviderUnavailable
+
+    monkeypatch.setattr(prov, "RETRY_BACKOFF_S", 0)
+
+    class Down:
+        name = "down"
+
+        def summarize(self, *a):
+            raise ProviderUnavailable("overloaded")
+
+    conn = _db()
+    report = summarize_articles(conn, ChainSummarizer([Down()]), _page_client(), limit=10, delay=0)
+    assert report.stopped and not report.failed
+    assert conn.execute("SELECT SUM(summary_attempts) FROM articles").fetchone()[0] == 0

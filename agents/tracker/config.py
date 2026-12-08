@@ -28,8 +28,8 @@ class Settings:
     # "gemini" for real runs, "fake" for offline tests and demos
     llm_provider: str = "fake"
     gemini_api_key: str = ""
-    cheap_model: str = "gemini-2.5-flash-lite"
-    strong_model: str = "gemini-2.5-flash"
+    cheap_model: str = "gemini-3.5-flash-lite"
+    strong_model: str = "gemini-3.5-flash"
     # Vector store: a local folder, or a Qdrant Cloud URL + key
     qdrant_path: str = str(AGENTS_DIR / "data" / "qdrant")
     qdrant_url: str = ""

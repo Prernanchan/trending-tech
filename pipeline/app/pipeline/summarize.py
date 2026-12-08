@@ -17,7 +17,7 @@ import httpx
 from app.collectors.text import clean_text
 from app.pipeline.export import build_export
 from app.summarize.article_text import fetch_article_text
-from app.summarize.base import QuotaExceeded, Summarizer, SummarizerError
+from app.summarize.base import ProviderUnavailable, QuotaExceeded, Summarizer, SummarizerError
 
 log = logging.getLogger(__name__)
 
@@ -71,7 +71,9 @@ def summarize_articles(
             text = a["title"]
         try:
             s = summarizer.summarize(a["title"], a["source"], text)
-        except QuotaExceeded as e:
+        except (QuotaExceeded, ProviderUnavailable) as e:
+            # Out of quota, or every model overloaded: stop and retry next run, without
+            # counting it against the article.
             report.stopped = str(e)
             break
         except (SummarizerError, httpx.HTTPError) as e:
