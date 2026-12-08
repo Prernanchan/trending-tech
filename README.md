@@ -4,8 +4,8 @@
 
 ### Fresh AI & semiconductor news, collected, filtered and summarized automatically.
 
-[![Live site](https://img.shields.io/badge/live%20site-visit-5b4bff?style=for-the-badge&logo=cloudflare&logoColor=white)](__LIVE_URL__)
-[![Update site](https://img.shields.io/github/actions/workflow/status/__REPO__/update.yml?style=for-the-badge&label=auto%20update)](https://github.com/__REPO__/actions/workflows/update.yml)
+<!-- Live site badge: add once deployed to Cloudflare Pages -->
+[![Update site](https://img.shields.io/github/actions/workflow/status/Prernanchan/trending-tech/update.yml?style=for-the-badge&label=auto%20update)](https://github.com/Prernanchan/trending-tech/actions/workflows/update.yml)
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![Astro](https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white)
