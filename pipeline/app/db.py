@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS sources (
     url             TEXT NOT NULL,
     type            TEXT NOT NULL,
     category        TEXT NOT NULL,
+    section         TEXT NOT NULL DEFAULT 'news',
     active          INTEGER NOT NULL DEFAULT 1,
     etag            TEXT,
     last_modified   TEXT,
@@ -49,6 +50,20 @@ CREATE TABLE IF NOT EXISTS fetch_log (
 """
 
 
+# Columns added after the first release: (table, column, definition).
+MIGRATIONS = [
+    ("sources", "section", "TEXT NOT NULL DEFAULT 'news'"),
+]
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    for table, column, definition in MIGRATIONS:
+        existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    conn.commit()
+
+
 def connect(path: Path | str) -> sqlite3.Connection:
     if str(path) != ":memory:":
         Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -56,4 +71,5 @@ def connect(path: Path | str) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn

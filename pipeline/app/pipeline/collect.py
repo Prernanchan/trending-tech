@@ -41,11 +41,11 @@ def store_items(
     source_id: int,
     source: Source,
     items: list[RawArticle],
-    max_age_days: int,
     report: SourceReport,
+    max_age_days: int | None = None,
 ) -> None:
     """Insert new articles. Off-topic ones are stored as 'skipped' so they're never re-checked."""
-    cutoff = _now() - timedelta(days=max_age_days)
+    cutoff = _now() - timedelta(days=max_age_days or source.age_limit_days)
     fetched_at = _now().isoformat()
     for item in items:
         report.seen += 1
@@ -97,7 +97,7 @@ def collect_source(
     try:
         result = fetch_source(client, source, row["etag"], row["last_modified"])
         report.not_modified = result.not_modified
-        store_items(conn, source_id, source, result.items, settings.max_age_days, report)
+        store_items(conn, source_id, source, result.items, report)
         conn.execute(
             "UPDATE sources SET etag = ?, last_modified = ?, last_fetched_at = ? WHERE id = ?",
             (result.etag, result.last_modified, _now().isoformat(), source_id),

@@ -47,7 +47,7 @@ def test_store_items_dedups_filters_and_drops_old():
         RawArticle(url="https://a.com/z", title="Old GPU news", published_at=now - timedelta(days=30)),
     ]
     report = SourceReport(name="S")
-    store_items(conn, ids["S"], source, items, max_age_days=7, report=report)
+    store_items(conn, ids["S"], source, items, report, max_age_days=7)
 
     assert (report.seen, report.added, report.duplicates, report.skipped, report.too_old) == (4, 1, 1, 1, 1)
     rows = conn.execute("SELECT title, status FROM articles ORDER BY id").fetchall()

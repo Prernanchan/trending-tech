@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { SECTIONS } from '../lib/data';
 
 interface Props {
   title?: string;
@@ -8,14 +9,13 @@ interface Props {
 
 const {
   title = 'Trending Technology',
-  description = 'The latest AI and semiconductor news from trusted sources, in one place.',
+  description = 'AI and semiconductor research, industry tech and big tech news, in one place.',
 } = Astro.props;
 const pageTitle = title === 'Trending Technology' ? title : `${title} · Trending Technology`;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
-  { href: '/', label: 'All' },
-  { href: '/ai', label: 'AI' },
-  { href: '/semiconductors', label: 'Semiconductors' },
+  { href: '/', label: 'Home' },
+  ...SECTIONS.map((s) => ({ href: s.href, label: `${s.icon} ${s.short}` })),
   { href: '/about', label: 'About' },
 ];
 ---

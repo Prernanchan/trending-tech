@@ -40,8 +40,14 @@ def parse_feed(content: bytes, max_items: int = 30) -> list[RawArticle]:
     if feed.bozo and not feed.entries:
         raise ValueError(f"Could not parse feed: {feed.get('bozo_exception')}")
 
+    # Some feeds (e.g. OpenAI's) aren't sorted newest-first; sort before limiting.
+    entries = sorted(
+        feed.entries,
+        key=lambda e: _entry_datetime(e) or datetime.min.replace(tzinfo=timezone.utc),
+        reverse=True,
+    )
     items: list[RawArticle] = []
-    for entry in feed.entries[:max_items]:
+    for entry in entries[:max_items]:
         url = (entry.get("link") or "").strip()
         title = clean_text(entry.get("title"), max_len=300)
         if not url or not title:

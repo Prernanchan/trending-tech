@@ -1,24 +1,30 @@
 ---
 import ArticleCard from './ArticleCard.astro';
-import type { Article } from '../lib/data';
+import { sourceCount, type Article, type SectionInfo } from '../lib/data';
 
 interface Props {
-  heading: string;
-  intro: string;
+  section: SectionInfo;
   articles: Article[];
-  sourceCount: number;
   generatedAt: string | null;
 }
 
-const { heading, intro, articles, sourceCount, generatedAt } = Astro.props;
+const { section, articles, generatedAt } = Astro.props;
+const count = (cat: 'ai' | 'semiconductor') =>
+  articles.filter((a) => a.category === cat || a.category === 'both').length;
+const filters = [
+  { id: 'all', label: 'All', n: articles.length },
+  { id: 'ai', label: 'AI', n: count('ai') },
+  { id: 'semiconductor', label: 'Chips', n: count('semiconductor') },
+];
 ---
 
-<section class="hero">
-  <h1>{heading}</h1>
-  <p class="lead">{intro}</p>
+<section class={`hero hero-${section.id}`}>
+  <p class="eyebrow"><span aria-hidden="true">{section.icon}</span> {section.tagline}</p>
+  <h1>{section.title}</h1>
+  <p class="lead">{section.description}</p>
   <dl class="stats">
-    <div><dt>Stories</dt><dd>{articles.length}</dd></div>
-    <div><dt>Sources</dt><dd>{sourceCount}</dd></div>
+    <div><dt>Items</dt><dd>{articles.length}</dd></div>
+    <div><dt>Sources</dt><dd>{sourceCount(articles)}</dd></div>
     <div>
       <dt>Updated</dt>
       <dd>{generatedAt ? <time datetime={generatedAt} data-relative>{generatedAt.slice(0, 10)}</time> : '—'}</dd>
@@ -28,10 +34,37 @@ const { heading, intro, articles, sourceCount, generatedAt } = Astro.props;
 
 {articles.length === 0 ? (
   <p class="empty">
-    No stories yet. Run <code>python -m app.run collect</code> and <code>export</code> in the pipeline folder.
+    Nothing here yet. Run <code>python -m app.run collect</code> and <code>export</code> in the pipeline folder.
   </p>
 ) : (
-  <div class="grid">
-    {articles.map((article) => <ArticleCard article={article} />)}
-  </div>
+  <>
+    <div class="filters" role="group" aria-label="Filter by topic">
+      {filters.map((f, i) => (
+        <button type="button" data-filter={f.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+          {f.label} <span class="count">{f.n}</span>
+        </button>
+      ))}
+    </div>
+    <div class="grid" data-feed>
+      {articles.map((article) => <ArticleCard article={article} />)}
+    </div>
+  </>
 )}
+
+<script>
+  // Topic filter: show cards whose category matches; "both" matches AI and Chips.
+  for (const group of document.querySelectorAll<HTMLElement>('.filters')) {
+    const feed = group.nextElementSibling as HTMLElement | null;
+    const buttons = group.querySelectorAll<HTMLButtonElement>('button[data-filter]');
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => {
+        const f = btn.dataset.filter!;
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        feed?.querySelectorAll<HTMLElement>('.card').forEach((card) => {
+          const c = card.dataset.category;
+          card.hidden = !(f === 'all' || c === f || c === 'both');
+        });
+      });
+    }
+  }
+</script>

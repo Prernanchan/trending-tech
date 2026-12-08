@@ -2,7 +2,7 @@
 
 # ◆ Trending Tech
 
-### Fresh AI & semiconductor news, collected, filtered and summarized automatically.
+### AI & semiconductor research, industry tech and big tech news, collected automatically.
 
 <!-- Live site badge: add once deployed to Cloudflare Pages -->
 [![Update site](https://img.shields.io/github/actions/workflow/status/Prernanchan/trending-tech/update.yml?style=for-the-badge&label=auto%20update)](https://github.com/Prernanchan/trending-tech/actions/workflows/update.yml)
@@ -19,11 +19,17 @@
 
 ## ✨ What it does
 
-Trending Tech reads the best technology publications every **3 hours**, keeps only the stories about **artificial intelligence** and **semiconductors**, and publishes them on a fast, clean website. Every story links back to its original publisher.
+Every **3 hours**, Trending Tech reads **29 sources** on **artificial intelligence** and **semiconductors** and sorts what it finds into three sections. Every item links back to its original publisher.
+
+| Section | What you'll find | Sources |
+|---|---|---|
+| 🔬 **Research** | The papers the industry is reading, plus new work from corporate research labs | Hugging Face Daily Papers, arXiv (AI · ML · NLP · Hardware Architecture), Google Research, Google DeepMind, Microsoft Research, Apple ML Research, IBM Research |
+| 🏭 **Industry Tech** | The technology big companies are building, shipping and using, straight from their own blogs | NVIDIA, Google AI, AWS, Meta Engineering, OpenAI, Hugging Face, Samsung Semiconductor, AMD, Arm, SemiEngineering |
+| 📰 **Big Tech News** | Deals, launches, policy and the business of tech | TechCrunch, The Verge, MIT Technology Review, IEEE Spectrum, Tom's Hardware, EE Times, Hacker News |
 
 | | |
 |---|---|
-| 📰 **10 trusted sources** | TechCrunch, The Verge, MIT Technology Review, IEEE Spectrum, arXiv, Tom's Hardware, EE Times, SemiEngineering, Hacker News |
+| 🎛️ **Topic filters** | Every section can be filtered to **AI** or **Chips** |
 | 🎯 **Topic filter** | 80+ AI and chip keywords drop off-topic stories and label each one *AI*, *Semiconductors* or *AI × Chips* |
 | 🔁 **No duplicates** | URLs are normalized (tracking parameters removed), so a story shared by two sources appears once |
 | 🤝 **Polite crawling** | Conditional requests (ETag / Last-Modified): feeds that haven't changed aren't downloaded again |
@@ -38,9 +44,9 @@ Trending Tech reads the best technology publications every **3 hours**, keeps on
 
 ```mermaid
 flowchart LR
-    A["📡 RSS feeds<br/>+ Hacker News"] --> B["🐍 Collect"]
+    A["📡 RSS feeds · HF Papers<br/>· Hacker News"] --> B["🐍 Collect"]
     B --> C["🧹 Dedup &<br/>topic filter"]
-    C --> D[("🗄️ SQLite")]
+    C --> D[("🗄️ SQLite<br/>research · industry · news")]
     D --> E["📦 Export JSON"]
     E --> F["🚀 Astro build"]
     F --> G["☁️ Cloudflare Pages"]
@@ -97,6 +103,7 @@ Edit [`pipeline/sources.yaml`](pipeline/sources.yaml). No code changes are neede
 - name: My Favourite Blog
   type: rss
   url: https://example.com/feed/
+  section: industry     # research | industry | news
   category: ai          # ai | semiconductor | both
   filter: true          # true = keep only items matching AI/chip keywords
 ```
@@ -109,13 +116,13 @@ Edit [`pipeline/sources.yaml`](pipeline/sources.yaml). No code changes are neede
 .
 ├── pipeline/                 🐍 Python data pipeline
 │   ├── app/
-│   │   ├── collectors/       RSS + Hacker News readers
+│   │   ├── collectors/       RSS, Hugging Face Papers and Hacker News readers
 │   │   ├── pipeline/         collect · dedup · topic filter · export
 │   │   └── run.py            CLI: collect | export | stats
 │   ├── tests/
 │   └── sources.yaml          the list of news sources
 ├── web/                      🌐 Astro website
-│   └── src/  pages · components · layouts · styles
+│   └── src/  home + [section] pages · components · styles
 ├── .github/workflows/        ⏰ scheduled update and deploy
 └── PLAN.md                   🗺️ full architecture and roadmap
 ```
@@ -137,7 +144,7 @@ The [Update site](.github/workflows/update.yml) workflow runs on every push to `
 
 - [x] **Phase 0:** project setup
 - [x] **Phase 1:** news collector with dedup and topic filter
-- [x] **Phase 2:** JSON export and website
+- [x] **Phase 2:** JSON export and website with Research, Industry Tech and News sections
 - [ ] **Phase 3:** 🤖 AI summaries, key points and "why it matters" (Gemini)
 - [ ] **Phase 4:** Turso cloud database
 - [ ] **Phase 5:** 🔥 trending-topic clustering

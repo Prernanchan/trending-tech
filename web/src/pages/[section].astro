@@ -1,0 +1,17 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Feed from '../components/Feed.astro';
+import { SECTIONS, bySection, loadData, type SectionInfo } from '../lib/data';
+
+export function getStaticPaths() {
+  return SECTIONS.map((section) => ({ params: { section: section.id }, props: { section } }));
+}
+
+const { section } = Astro.props as { section: SectionInfo };
+const data = loadData();
+const articles = bySection(data.articles, section.id);
+---
+
+<Layout title={section.title} description={section.description}>
+  <Feed section={section} articles={articles} generatedAt={data.generated_at} />
+</Layout>

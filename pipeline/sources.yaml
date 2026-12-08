@@ -1,10 +1,14 @@
 # News sources. Add, remove or disable sources here; no code changes needed.
 #
-#   type:      rss | hackernews
+#   type:      rss | hackernews | hf_papers
+#   section:   research  = research papers and industry research labs
+#              industry  = tech that big companies are building and using (official blogs)
+#              news      = big tech industry news
 #   category:  ai | semiconductor | both   (used when an item has no keyword match)
 #   filter:    true  = keep only items that match an AI/semiconductor keyword
 #              false = the whole feed is on-topic, keep everything
 #   max_items: most recent items to read per run
+#   max_age_days: optional; defaults are research 14, industry 30, news 7
 
 defaults:
   max_items: 30
@@ -12,80 +16,236 @@ defaults:
   active: true
 
 sources:
-  # ---------- AI ----------
+  # =====================================================================
+  # RESEARCH: papers and industry research labs
+  # =====================================================================
+  - name: Hugging Face Papers
+    type: hf_papers
+    url: https://huggingface.co/api/daily_papers
+    section: research
+    category: ai
+    filter: false
+    max_items: 20   # the most-upvoted papers of the day
+
+  - name: arXiv AI
+    type: rss
+    url: https://rss.arxiv.org/rss/cs.AI
+    section: research
+    category: ai
+    filter: false
+    max_items: 8    # hundreds of papers a day; keep only a few
+
+  - name: arXiv Machine Learning
+    type: rss
+    url: https://rss.arxiv.org/rss/cs.LG
+    section: research
+    category: ai
+    filter: false
+    max_items: 8
+
+  - name: arXiv Language Models
+    type: rss
+    url: https://rss.arxiv.org/rss/cs.CL
+    section: research
+    category: ai
+    filter: false
+    max_items: 8
+
+  - name: arXiv Hardware Architecture
+    type: rss
+    url: https://rss.arxiv.org/rss/cs.AR
+    section: research
+    category: semiconductor
+    filter: false
+    max_items: 10
+
+  - name: Google Research
+    type: rss
+    url: https://research.google/blog/rss/
+    section: research
+    category: ai
+    filter: false
+    max_items: 10
+
+  - name: Google DeepMind
+    type: rss
+    url: https://deepmind.google/blog/rss.xml
+    section: research
+    category: ai
+    filter: false
+    max_items: 10
+
+  - name: Microsoft Research
+    type: rss
+    url: https://www.microsoft.com/en-us/research/feed/
+    section: research
+    category: ai
+
+  - name: Apple Machine Learning Research
+    type: rss
+    url: https://machinelearning.apple.com/rss.xml
+    section: research
+    category: ai
+    filter: false
+
+  - name: IBM Research
+    type: rss
+    url: https://research.ibm.com/rss
+    section: research
+    category: both
+
+  # =====================================================================
+  # INDUSTRY TECH: what big companies are building and using
+  # =====================================================================
+  - name: NVIDIA Technical Blog
+    type: rss
+    url: https://developer.nvidia.com/blog/feed/
+    section: industry
+    category: both
+    filter: false
+    max_items: 15
+
+  - name: NVIDIA Blog
+    type: rss
+    url: https://blogs.nvidia.com/feed/
+    section: industry
+    category: both
+    filter: false
+
+  - name: Google AI Blog
+    type: rss
+    url: https://blog.google/technology/ai/rss/
+    section: industry
+    category: ai
+    filter: false
+
+  - name: AWS Machine Learning
+    type: rss
+    url: https://aws.amazon.com/blogs/machine-learning/feed/
+    section: industry
+    category: ai
+    filter: false
+
+  - name: Meta Engineering
+    type: rss
+    url: https://engineering.fb.com/feed/
+    section: industry
+    category: ai
+
+  - name: OpenAI
+    type: rss
+    url: https://openai.com/news/rss.xml
+    section: industry
+    category: ai
+    filter: false
+    max_items: 15
+
+  - name: Hugging Face Blog
+    type: rss
+    url: https://huggingface.co/blog/feed.xml
+    section: industry
+    category: ai
+    filter: false
+    max_items: 15
+
+  - name: Samsung Semiconductor
+    type: rss
+    url: https://news.samsungsemiconductor.com/global/feed/
+    section: industry
+    category: semiconductor
+    filter: false
+
+  - name: AMD
+    type: rss
+    url: https://ir.amd.com/news-events/press-releases/rss
+    section: industry
+    category: semiconductor
+
+  - name: Arm
+    type: rss
+    url: https://newsroom.arm.com/rss
+    section: industry
+    category: semiconductor
+    filter: false
+
+  - name: SemiEngineering
+    type: rss
+    url: https://semiengineering.com/feed/
+    section: industry
+    category: semiconductor
+    filter: false
+
+  # =====================================================================
+  # NEWS: the big tech industry
+  # =====================================================================
   - name: TechCrunch AI
     type: rss
     url: https://techcrunch.com/category/artificial-intelligence/feed/
+    section: news
     category: ai
     filter: false
 
   - name: The Verge AI
     type: rss
     url: https://www.theverge.com/rss/ai-artificial-intelligence/index.xml
+    section: news
     category: ai
     filter: false
-
-  - name: VentureBeat AI
-    type: rss
-    url: https://venturebeat.com/category/ai/feed/
-    category: ai
-    filter: false
-    active: false   # returns 429 to automated readers
 
   - name: MIT Technology Review
     type: rss
     url: https://www.technologyreview.com/feed/
+    section: news
     category: ai
 
   - name: IEEE Spectrum AI
     type: rss
     url: https://spectrum.ieee.org/feeds/topic/artificial-intelligence.rss
+    section: news
     category: ai
     filter: false
 
-  - name: arXiv cs.AI
-    type: rss
-    url: https://rss.arxiv.org/rss/cs.AI
-    category: ai
-    filter: false
-    max_items: 10   # hundreds of papers a day; keep only a few
-
-  # ---------- Semiconductors ----------
   - name: IEEE Spectrum Semiconductors
     type: rss
     url: https://spectrum.ieee.org/feeds/topic/semiconductors.rss
+    section: news
     category: semiconductor
     filter: false
 
   - name: Tom's Hardware
     type: rss
     url: https://www.tomshardware.com/feeds/all
+    section: news
     category: semiconductor
 
   - name: EE Times
     type: rss
     url: https://www.eetimes.com/feed/
+    section: news
     category: semiconductor
 
-  - name: SemiEngineering
-    type: rss
-    url: https://semiengineering.com/feed/
-    category: semiconductor
-    filter: false
-
-  # ---------- Both ----------
   - name: Hacker News
     type: hackernews
     url: https://hn.algolia.com/api/v1/search_by_date
+    section: news
     category: both
     queries: [AI, LLM, OpenAI, semiconductor, chip, Nvidia, TSMC]
     min_points: 50
     max_items: 20
 
+  # ---------- Disabled ----------
+  - name: VentureBeat AI
+    type: rss
+    url: https://venturebeat.com/category/ai/feed/
+    section: news
+    category: ai
+    filter: false
+    active: false   # returns 429 to automated readers
+
   # Google News links are redirect URLs that are hard to dedupe and extract.
-  # Disabled for now; revisit in Phase 3.
   - name: Google News Semiconductors
     type: rss
     url: https://news.google.com/rss/search?q=semiconductor+OR+TSMC+OR+chipmaker&hl=en-US&gl=US&ceid=US:en
+    section: news
     category: semiconductor
     active: false

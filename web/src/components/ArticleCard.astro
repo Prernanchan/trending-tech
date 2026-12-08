@@ -1,39 +1,45 @@
 ---
-import { CATEGORY_LABEL, type Article } from '../lib/data';
+import { CATEGORY_LABEL, isPaper, type Article } from '../lib/data';
 
 interface Props {
   article: Article;
+  compact?: boolean;
 }
 
-const { article } = Astro.props;
+const { article, compact = false } = Astro.props;
 const date = new Date(article.published_at);
 const absolute = date.toLocaleString('en-US', {
   month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
 }) + ' UTC';
 const viaAggregator = article.source === 'Hacker News';
+const paper = isPaper(article);
 ---
 
-<article class={`card cat-${article.category}`}>
+<article class:list={['card', `cat-${article.category}`, { compact }]} data-category={article.category}>
   <div class="card-meta">
     <span class={`pill pill-${article.category}`}>{CATEGORY_LABEL[article.category]}</span>
+    {paper && <span class="pill pill-paper">Paper</span>}
     <span class="source">
       {viaAggregator ? <>{article.domain} <span class="muted">via HN</span></> : article.source}
     </span>
     <time datetime={article.published_at} data-relative title={absolute}>{absolute}</time>
   </div>
 
-  <h2 class="card-title">
+  <h3 class="card-title">
     <a href={article.url} target="_blank" rel="noopener noreferrer">{article.title}</a>
-  </h2>
+  </h3>
 
+  {!compact && article.author && paper && <p class="authors">{article.author}</p>}
   {article.snippet && <p class="card-snippet">{article.snippet}</p>}
 
-  <div class="card-foot">
-    <ul class="keywords" aria-label="Matched topics">
-      {article.keywords.slice(0, 4).map((k) => <li>{k}</li>)}
-    </ul>
-    <a class="read-more" href={article.url} target="_blank" rel="noopener noreferrer">
-      Read original <span aria-hidden="true">→</span>
-    </a>
-  </div>
+  {!compact && (
+    <div class="card-foot">
+      <ul class="keywords" aria-label="Matched topics">
+        {article.keywords.slice(0, 4).map((k) => <li>{k}</li>)}
+      </ul>
+      <a class="read-more" href={article.url} target="_blank" rel="noopener noreferrer">
+        {paper ? 'Read paper' : 'Read original'} <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  )}
 </article>

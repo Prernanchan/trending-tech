@@ -25,15 +25,15 @@ def cmd_collect(args: argparse.Namespace) -> int:
     source_ids = sync_sources(conn, sources)
     reports = collect_all(conn, sources, source_ids, settings)
 
-    print(f"\n{'Source':<28}{'seen':>6}{'added':>7}{'off-topic':>11}{'dupes':>7}{'old':>6}  status")
-    print("-" * 80)
+    print(f"\n{'Source':<34}{'seen':>6}{'added':>7}{'off-topic':>11}{'dupes':>7}{'old':>6}  status")
+    print("-" * 86)
     for r in reports:
         status = "ok" if r.ok else f"ERROR {r.error}"
         if r.not_modified:
             status = "not modified"
-        print(f"{r.name:<28}{r.seen:>6}{r.added:>7}{r.skipped:>11}{r.duplicates:>7}{r.too_old:>6}  {status}")
-    print("-" * 80)
-    print(f"{'TOTAL':<28}{sum(r.seen for r in reports):>6}{sum(r.added for r in reports):>7}"
+        print(f"{r.name[:33]:<34}{r.seen:>6}{r.added:>7}{r.skipped:>11}{r.duplicates:>7}{r.too_old:>6}  {status}")
+    print("-" * 86)
+    print(f"{'TOTAL':<34}{sum(r.seen for r in reports):>6}{sum(r.added for r in reports):>7}"
           f"{sum(r.skipped for r in reports):>11}{sum(r.duplicates for r in reports):>7}"
           f"{sum(r.too_old for r in reports):>6}")
 

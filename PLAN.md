@@ -6,6 +6,16 @@ A website that collects new articles about **AI** and **semiconductors**, links 
 
 ---
 
+## 0. Site sections
+
+| Section | Content | Sources | Window |
+|---|---|---|---|
+| 🔬 Research | Papers and corporate research labs | HF Daily Papers, arXiv, Google Research, DeepMind, Microsoft/Apple/IBM Research | 14 days |
+| 🏭 Industry Tech | Tech big companies build and use (official blogs) | NVIDIA, Google, AWS, Meta, OpenAI, Hugging Face, Samsung, AMD, Arm, SemiEngineering | 30 days |
+| 📰 Big Tech News | Industry news | TechCrunch, The Verge, MIT TR, IEEE Spectrum, Tom's Hardware, EE Times, HN | 7 days |
+
+Each source in `sources.yaml` has a `section`. Every section page can be filtered to AI or Chips.
+
 ## 1. Goals
 
 | Goal | What it means |

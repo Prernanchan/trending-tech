@@ -10,8 +10,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from app.collectors.text import clean_text
+from app.models import SECTION_MAX_AGE_DAYS
 
 DEFAULT_OUT = Path(__file__).resolve().parents[3] / "web" / "src" / "data" / "articles.json"
+PER_SECTION_LIMIT = 150
 
 
 def _domain(url: str) -> str:
@@ -19,39 +21,49 @@ def _domain(url: str) -> str:
     return host[4:] if host.startswith("www.") else host
 
 
-def build_export(conn: sqlite3.Connection, days: int = 7, limit: int = 300) -> dict:
+def _section_rows(conn: sqlite3.Connection, section: str, days: int, limit: int):
     cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
-    rows = conn.execute(
+    return conn.execute(
         """
         SELECT a.id, a.title, a.url, a.author, a.published_at, a.fetched_at, a.snippet,
-               a.category, a.matched_keywords, s.name AS source
+               a.category, a.matched_keywords, s.name AS source, s.section
         FROM articles a JOIN sources s ON s.id = a.source_id
         WHERE a.status != 'skipped'
+          AND s.section = ?
+          AND s.active = 1
           AND COALESCE(a.published_at, a.fetched_at) >= ?
         ORDER BY COALESCE(a.published_at, a.fetched_at) DESC
         LIMIT ?
         """,
-        (cutoff, limit),
+        (section, cutoff, limit),
     ).fetchall()
 
-    articles = [
-        {
-            "id": r["id"],
-            "title": r["title"],
-            "url": r["url"],
-            "domain": _domain(r["url"]),
-            "source": r["source"],
-            "author": r["author"],
-            "published_at": r["published_at"] or r["fetched_at"],
-            "snippet": clean_text(r["snippet"]),
-            "category": r["category"],
-            "keywords": json.loads(r["matched_keywords"] or "[]")[:5],
-        }
-        for r in rows
-    ]
+
+def build_export(conn: sqlite3.Connection, limit: int = PER_SECTION_LIMIT) -> dict:
+    articles = []
+    for section, days in SECTION_MAX_AGE_DAYS.items():
+        for r in _section_rows(conn, section, days, limit):
+            articles.append(
+                {
+                    "id": r["id"],
+                    "title": r["title"],
+                    "url": r["url"],
+                    "domain": _domain(r["url"]),
+                    "source": r["source"],
+                    "section": r["section"],
+                    "author": r["author"],
+                    "published_at": r["published_at"] or r["fetched_at"],
+                    "snippet": clean_text(r["snippet"]),
+                    "category": r["category"],
+                    "keywords": json.loads(r["matched_keywords"] or "[]")[:5],
+                }
+            )
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "counts": dict(Counter(a["category"] for a in articles)),
+        "counts": {
+            "section": dict(Counter(a["section"] for a in articles)),
+            "category": dict(Counter(a["category"] for a in articles)),
+        },
         "sources": sorted({a["source"] for a in articles}),
         "articles": articles,
     }

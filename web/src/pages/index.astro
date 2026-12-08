@@ -1,17 +1,50 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Feed from '../components/Feed.astro';
-import { loadData } from '../lib/data';
+import ArticleCard from '../components/ArticleCard.astro';
+import { SECTIONS, bySection, loadData, sourceCount } from '../lib/data';
 
 const data = loadData();
+const PREVIEW = 5;
+const sections = SECTIONS.map((s) => ({ ...s, articles: bySection(data.articles, s.id) }));
 ---
 
 <Layout>
-  <Feed
-    heading="What's new in AI & chips"
-    intro="Fresh stories on artificial intelligence and semiconductors, collected from trusted tech publications every few hours."
-    articles={data.articles}
-    sourceCount={data.sources.length}
-    generatedAt={data.generated_at}
-  />
+  <section class="hero hero-home">
+    <p class="eyebrow">AI × Semiconductors, updated every 3 hours</p>
+    <h1>Where tech is heading, in one place.</h1>
+    <p class="lead">
+      New research papers, the technology big companies are building, and the news shaping the
+      industry, collected from {sourceCount(data.articles)} trusted sources.
+    </p>
+    <dl class="stats">
+      {sections.map((s) => (
+        <div><dt>{s.short}</dt><dd>{s.articles.length}</dd></div>
+      ))}
+      <div>
+        <dt>Updated</dt>
+        <dd>{data.generated_at ? <time datetime={data.generated_at} data-relative>{data.generated_at.slice(0, 10)}</time> : '—'}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <div class="columns">
+    {sections.map((s) => (
+      <section class={`column column-${s.id}`} aria-labelledby={`h-${s.id}`}>
+        <header class="column-head">
+          <span class="column-icon" aria-hidden="true">{s.icon}</span>
+          <div>
+            <h2 id={`h-${s.id}`}><a href={s.href}>{s.title}</a></h2>
+            <p>{s.tagline}</p>
+          </div>
+        </header>
+        <div class="column-list">
+          {s.articles.slice(0, PREVIEW).map((a) => <ArticleCard article={a} compact />)}
+          {s.articles.length === 0 && <p class="empty">Nothing yet.</p>}
+        </div>
+        <a class="column-more" href={s.href}>
+          See all {s.articles.length} in {s.title} <span aria-hidden="true">→</span>
+        </a>
+      </section>
+    ))}
+  </div>
 </Layout>

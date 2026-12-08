@@ -9,8 +9,9 @@ import yaml
 
 from app.models import Source
 
-VALID_TYPES = {"rss", "hackernews"}
+VALID_TYPES = {"rss", "hackernews", "hf_papers"}
 VALID_CATEGORIES = {"ai", "semiconductor", "both"}
+VALID_SECTIONS = {"research", "industry", "news"}
 
 
 def load_sources(path: Path) -> list[Source]:
@@ -23,17 +24,21 @@ def load_sources(path: Path) -> list[Source]:
             raise ValueError(f"{entry.get('name')}: unknown type {entry.get('type')!r}")
         if entry.get("category") not in VALID_CATEGORIES:
             raise ValueError(f"{entry.get('name')}: unknown category {entry.get('category')!r}")
+        if entry.get("section", "news") not in VALID_SECTIONS:
+            raise ValueError(f"{entry.get('name')}: unknown section {entry.get('section')!r}")
         sources.append(
             Source(
                 name=entry["name"],
                 type=entry["type"],
                 url=entry["url"],
                 category=entry["category"],
+                section=entry.get("section", "news"),
                 filter=bool(entry.get("filter", True)),
                 active=bool(entry.get("active", True)),
                 max_items=int(entry.get("max_items", 30)),
                 queries=tuple(entry.get("queries", ())),
                 min_points=int(entry.get("min_points", 0)),
+                max_age_days=entry.get("max_age_days"),
             )
         )
     names = [s.name for s in sources]
@@ -48,13 +53,14 @@ def sync_sources(conn: sqlite3.Connection, sources: list[Source]) -> dict[str, i
     for s in sources:
         conn.execute(
             """
-            INSERT INTO sources (name, url, type, category, active)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO sources (name, url, type, category, section, active)
+            VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(name) DO UPDATE SET
                 url = excluded.url, type = excluded.type,
-                category = excluded.category, active = excluded.active
+                category = excluded.category, section = excluded.section,
+                active = excluded.active
             """,
-            (s.name, s.url, s.type, s.category, int(s.active)),
+            (s.name, s.url, s.type, s.category, s.section, int(s.active)),
         )
     conn.commit()
     return {row["name"]: row["id"] for row in conn.execute("SELECT id, name FROM sources")}
