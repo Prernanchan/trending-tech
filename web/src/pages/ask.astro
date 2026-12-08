@@ -1,0 +1,113 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { AGENTS_API } from '../lib/agents';
+
+const examples = [
+  'What did NVIDIA announce recently?',
+  'Which new papers improve LLM inference speed?',
+  'What are the latest chip packaging advances?',
+  'Summarize this week’s AI agent research',
+];
+---
+
+<Layout title="Ask" description="Ask the research agent about recent AI and chip papers and news.">
+  <section class="hero hero-compact hero-agents">
+    <p class="eyebrow">🤖 Research agent</p>
+    <h1>Ask about AI &amp; chips</h1>
+    <p class="lead">
+      The agent searches everything Trending Tech has read, rewrites its search when results are weak,
+      checks arXiv and the web for fresh news, and answers with sources.
+    </p>
+  </section>
+
+  <div class="ask" data-api={AGENTS_API}>
+    <form class="ask-form" id="ask-form">
+      <input id="q" name="q" type="text" maxlength="1000" required placeholder="e.g. What’s new in HBM memory?" autocomplete="off" />
+      <button type="submit">Ask</button>
+    </form>
+    <p class="ask-examples">
+      {examples.map((e) => <button type="button" class="chip" data-q={e}>{e}</button>)}
+    </p>
+
+    <article class="notepad ask-pad" id="answer" hidden>
+      <p class="np-ai-label"><span>✨ Agent answer</span></p>
+      <div id="answer-body"></div>
+      <h3 class="np-h" id="sources-h" hidden>Sources</h3>
+      <ol class="np-list ask-sources" id="sources"></ol>
+      <p class="np-ai-foot" id="warning" hidden>⚠ The fact-check step couldn’t confirm every claim. Check the sources.</p>
+      <pre class="run-line" id="run"></pre>
+    </article>
+
+    <p class="ask-offline" id="offline" hidden>
+      The research agent isn’t connected yet. Its backend runs on Hugging Face Spaces; once it’s deployed,
+      this page will answer questions.
+    </p>
+  </div>
+
+  <script>
+    import { renderMarkdown, runLine } from '../lib/agents';
+
+    const root = document.querySelector<HTMLElement>('.ask')!;
+    const api = root.dataset.api ?? '';
+    const form = document.querySelector<HTMLFormElement>('#ask-form')!;
+    const input = document.querySelector<HTMLInputElement>('#q')!;
+    const pad = document.querySelector<HTMLElement>('#answer')!;
+    const body = document.querySelector<HTMLElement>('#answer-body')!;
+    const sources = document.querySelector<HTMLOListElement>('#sources')!;
+    const sourcesH = document.querySelector<HTMLElement>('#sources-h')!;
+    const warning = document.querySelector<HTMLElement>('#warning')!;
+    const run = document.querySelector<HTMLElement>('#run')!;
+    const button = form.querySelector('button')!;
+
+    if (!api) {
+      document.querySelector<HTMLElement>('#offline')!.hidden = false;
+      form.querySelectorAll('input,button').forEach((el) => ((el as HTMLInputElement).disabled = true));
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('.chip').forEach((b) =>
+      b.addEventListener('click', () => { input.value = b.dataset.q!; form.requestSubmit(); }),
+    );
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!api) return;
+      pad.hidden = false;
+      body.innerHTML = '<p class="np-pending">✎ Thinking… searching, grading and writing (this can take 10–30 seconds).</p>';
+      sources.innerHTML = '';
+      sourcesH.hidden = true;
+      warning.hidden = true;
+      run.textContent = '';
+      button.disabled = true;
+      try {
+        const res = await fetch(`${api}/ask`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: input.value }),
+        });
+        if (res.status === 429) throw new Error('Too many questions in a minute. Please wait a moment.');
+        if (!res.ok) throw new Error(`The agent returned an error (${res.status}).`);
+        const data = await res.json();
+        body.innerHTML = renderMarkdown(data.answer);
+        for (const c of data.citations) {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = c.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.textContent = c.title;
+          li.append(`[${c.n}] `, a, c.origin && c.origin !== 'library' ? ` (${c.origin})` : '');
+          sources.append(li);
+        }
+        sourcesH.hidden = data.citations.length === 0;
+        warning.hidden = data.grounded !== false;
+        run.textContent = runLine(data.run);
+      } catch (err) {
+        body.innerHTML = `<p>${(err as Error).message || 'Could not reach the agent.'}</p>`;
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    // Shareable links: /ask?q=...
+    const q = new URLSearchParams(location.search).get('q');
+    if (q && api) { input.value = q; form.requestSubmit(); }
+  </script>
+</Layout>

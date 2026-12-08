@@ -1,0 +1,53 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import Layout from '../layouts/Layout.astro';
+import { AGENTS_API, renderMarkdown } from '../lib/agents';
+
+// Build-time copy (local runs write web/src/data/digest.json); the live list comes from the API.
+const file = path.join(process.cwd(), 'src', 'data', 'digest.json');
+const local = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, 'utf-8')).digests ?? []) : [];
+const latest = local[0];
+---
+
+<Layout title="Daily digest" description="A daily AI and semiconductors digest, drafted by agents and approved by a human.">
+  <section class="hero hero-compact hero-agents">
+    <p class="eyebrow">🗞️ Daily digest</p>
+    <h1>Today in AI &amp; chips</h1>
+    <p class="lead">
+      Drafted by a team of agents (a supervisor, a searcher, a reader and a writer), then read and
+      approved by Prerna before it’s published.
+    </p>
+  </section>
+
+  <article class="notepad digest-pad" id="digest" data-api={AGENTS_API}>
+    {latest ? (
+      <>
+        <header class="np-head"><span class="np-date">{new Date(latest.published_at).toDateString()}</span><span class="np-tag np-tag-ai">✓ human-approved</span></header>
+        <div class="digest-body" set:html={renderMarkdown(latest.markdown)} />
+      </>
+    ) : (
+      <p class="np-pending" id="digest-empty">✎ No digest has been published yet.</p>
+    )}
+  </article>
+
+  <script>
+    import { renderMarkdown } from '../lib/agents';
+
+    const pad = document.querySelector<HTMLElement>('#digest')!;
+    const api = pad.dataset.api;
+    if (api) {
+      fetch(`${api}/digests`)
+        .then((r) => (r.ok ? r.json() : []))
+        .then((list: { published_at: string; markdown: string }[]) => {
+          if (!list.length) return;
+          const d = list[0];
+          pad.innerHTML =
+            `<header class="np-head"><span class="np-date">${new Date(d.published_at).toDateString()}</span>` +
+            `<span class="np-tag np-tag-ai">✓ human-approved</span></header>` +
+            `<div class="digest-body">${renderMarkdown(d.markdown)}</div>`;
+        })
+        .catch(() => {});
+    }
+  </script>
+</Layout>

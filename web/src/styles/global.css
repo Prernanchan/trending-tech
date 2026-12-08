@@ -627,3 +627,66 @@ nav { display: flex; gap: 0.25rem; flex-wrap: wrap; }
 @media (max-width: 560px) {
   .stats { gap: 1.5rem; }
 }
+
+/* ---------- Agents: Ask, Digest, Review ---------- */
+.hero-agents .eyebrow { color: var(--accent); }
+.ask, .review { max-width: 860px; padding-bottom: 3rem; }
+.ask-form { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.ask-form input, .review-draft input, .review-draft textarea {
+  flex: 1 1 280px;
+  font: inherit;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.ask-form input:focus, .review-draft input:focus, .review-draft textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ask-form button, .review-actions button {
+  font: inherit;
+  font-weight: 700;
+  padding: 0.75rem 1.3rem;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  cursor: pointer;
+}
+.ask-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+.review-actions button.ghost { color: var(--muted); background: var(--surface); border: 1px solid var(--border); }
+.ask-examples { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.9rem 0 1.6rem; }
+.chip {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-glass);
+  color: var(--muted);
+  cursor: pointer;
+}
+.chip:hover { color: var(--accent); border-color: var(--accent); }
+.ask-pad, .digest-pad { max-height: none; margin-bottom: 3rem; }
+.ask-pad p, .digest-pad p { margin: 0 0 var(--line); }
+.ask-sources a { color: var(--accent); }
+.ask-offline { padding: 1rem 1.2rem; border-radius: 12px; background: var(--both-bg); color: var(--both); }
+.cite { color: var(--accent); font-size: 0.75em; }
+.run-line {
+  margin: 1rem 0 0;
+  white-space: pre-wrap;
+  font: 0.78rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #8a8fb0;
+}
+.digest-body h3 {
+  font-family: "Caveat", "Patrick Hand", cursive;
+  font-size: 1.75rem;
+  line-height: var(--line);
+  margin: var(--line) 0 0;
+  color: #c2410c;
+}
+.digest-body h4 { font-size: 1.25rem; line-height: var(--line); margin: 0; }
+.digest-body a { color: var(--accent); }
+.digest-body ul { margin: 0 0 var(--line); padding-left: 1.3rem; list-style: "– "; }
+.review-draft { display: grid; gap: 0.8rem; margin-top: 1rem; }
+.review-draft textarea { font: 0.92rem/1.5 ui-monospace, Consolas, monospace; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }

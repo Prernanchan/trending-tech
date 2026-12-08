@@ -39,6 +39,8 @@ Every **3 hours**, Trending Tech reads **29 sources** on **artificial intelligen
 | ⚡ **Static & fast** | Plain HTML on a global CDN, in a light design with soft gradients |
 | 💸 **$0 to run** | GitHub Actions and Cloudflare Pages free tiers. No server running all the time |
 
+**New:** 🧠 a [multi-agent research tracker](agents/README.md): LangGraph supervisor with Searcher / Reader / Writer agents, its own MCP server, agentic RAG, human-approved daily digest, prompt-injection guardrails, an eval suite, Langfuse tracing and a FastAPI backend.
+
 **Coming next:** 🔥 "Trending now" story clusters · 🔎 search
 
 ---

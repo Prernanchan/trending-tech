@@ -1,0 +1,14 @@
+langgraph==1.2.25
+langchain-core==1.9.2
+langchain-google-genai==4.6.0
+langchain-mcp-adapters==0.3.2
+mcp==1.30.0
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+qdrant-client==1.20.0
+fastembed==0.9.1
+ddgs==9.16.1
+langfuse==5.3.0
+httpx==0.29.0
+feedparser==6.0.14
+pydantic==2.14.4

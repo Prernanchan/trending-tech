@@ -18,6 +18,8 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
   { href: '/', label: 'Home' },
   ...SECTIONS.map((s) => ({ href: s.href, label: `${s.icon} ${s.short}` })),
+  { href: '/digest', label: '🗞️ Digest' },
+  { href: '/ask', label: '🤖 Ask' },
   { href: '/about', label: 'About' },
 ];
 ---

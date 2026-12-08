@@ -1,0 +1,63 @@
+name: Agents
+
+on:
+  push:
+    branches: [main]
+    paths: ["agents/**", ".github/workflows/agents.yml"]
+  pull_request:
+    paths: ["agents/**"]
+  workflow_dispatch:
+    inputs:
+      full_eval:
+        description: "Run the full eval suite with the real model (needs GEMINI_API_KEY)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: agents
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: agents/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+
+      - name: Unit, graph, MCP and API tests (offline fake model)
+        run: python -m pytest -q
+        env:
+          GEMINI_API_KEY: ""
+
+      - name: Eval suite smoke run (offline; checks tools, trajectories and safety)
+        run: python -m evals.run_evals --fast
+        env:
+          GEMINI_API_KEY: ""
+          LLM_PROVIDER: fake
+
+      - name: Full eval with Gemini (LLM-as-judge)
+        if: inputs.full_eval
+        run: python -m evals.run_evals --delay 4
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_HOST: ${{ vars.LANGFUSE_HOST }}
+
+      - name: Eval report
+        if: always()
+        run: cat evals/reports/latest.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: agents/evals/reports/

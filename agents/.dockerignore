@@ -1,0 +1,6 @@
+.venv/
+data/qdrant/
+data/runs.jsonl
+evals/reports/
+**/__pycache__/
+.pytest_cache/

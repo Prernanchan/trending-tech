@@ -1,0 +1,10 @@
+[project]
+name = "trending-tech-agents"
+version = "0.1.0"
+description = "Multi-agent AI research tracker for Trending Tech"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
